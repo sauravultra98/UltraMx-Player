@@ -1,0 +1,2 @@
+-keep class com.sauravultra.ultramx.** { *; }
+-dontwarn androidx.media3.**

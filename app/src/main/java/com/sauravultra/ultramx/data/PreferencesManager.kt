@@ -1,0 +1,229 @@
+package com.sauravultra.ultramx.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.graphics.Color
+import com.sauravultra.ultramx.player.VideoFilterConfig
+import org.json.JSONArray
+import org.json.JSONObject
+
+class PreferencesManager(context: Context) {
+
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences("ultramx_prefs", Context.MODE_PRIVATE)
+
+    var designStyle: DesignStyle
+        get() = runCatching {
+            DesignStyle.valueOf(prefs.getString(KEY_DESIGN_STYLE, DesignStyle.COLOROS_17_FLUID.name)!!)
+        }.getOrDefault(DesignStyle.COLOROS_17_FLUID)
+        set(value) = prefs.edit().putString(KEY_DESIGN_STYLE, value.name).apply()
+
+    var themeBrightness: ThemeBrightness
+        get() = runCatching {
+            ThemeBrightness.valueOf(prefs.getString(KEY_THEME_BRIGHTNESS, ThemeBrightness.DARK.name)!!)
+        }.getOrDefault(ThemeBrightness.DARK)
+        set(value) = prefs.edit().putString(KEY_THEME_BRIGHTNESS, value.name).apply()
+
+    var accentPreset: AccentPreset
+        get() = runCatching {
+            AccentPreset.valueOf(prefs.getString(KEY_ACCENT_PRESET, AccentPreset.AQUA_GLASS.name)!!)
+        }.getOrDefault(AccentPreset.AQUA_GLASS)
+        set(value) = prefs.edit().putString(KEY_ACCENT_PRESET, value.name).apply()
+
+    var isGridView: Boolean
+        get() = prefs.getBoolean(KEY_GRID_VIEW, false)
+        set(value) = prefs.edit().putBoolean(KEY_GRID_VIEW, value).apply()
+
+    var sortOrder: SortOrder
+        get() = runCatching {
+            SortOrder.valueOf(prefs.getString(KEY_SORT_ORDER, SortOrder.DATE_DESC.name)!!)
+        }.getOrDefault(SortOrder.DATE_DESC)
+        set(value) = prefs.edit().putString(KEY_SORT_ORDER, value.name).apply()
+
+    var decoderMode: DecoderMode
+        get() = runCatching {
+            DecoderMode.valueOf(prefs.getString(KEY_DECODER_MODE, DecoderMode.HW_PLUS.name)!!)
+        }.getOrDefault(DecoderMode.HW_PLUS)
+        set(value) = prefs.edit().putString(KEY_DECODER_MODE, value.name).apply()
+
+    var doubleTapSeekSec: Int
+        get() = prefs.getInt(KEY_DOUBLE_TAP_SEC, 10)
+        set(value) = prefs.edit().putInt(KEY_DOUBLE_TAP_SEC, value).apply()
+
+    var autoResume: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_RESUME, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_RESUME, value).apply()
+
+    var backgroundPlay: Boolean
+        get() = prefs.getBoolean(KEY_BACKGROUND_PLAY, false)
+        set(value) = prefs.edit().putBoolean(KEY_BACKGROUND_PLAY, value).apply()
+
+    var autoPlayNext: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_PLAY_NEXT, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_PLAY_NEXT, value).apply()
+
+    var gesturesEnabled: Boolean
+        get() = prefs.getBoolean(KEY_GESTURES_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_GESTURES_ENABLED, value).apply()
+
+    var autoCheckOta: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_CHECK_OTA, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_CHECK_OTA, value).apply()
+
+    var eqPresetIndex: Int
+        get() = prefs.getInt(KEY_EQ_PRESET, 0)
+        set(value) = prefs.edit().putInt(KEY_EQ_PRESET, value).apply()
+
+    var loudnessBoostPercent: Int
+        get() = prefs.getInt(KEY_LOUDNESS_BOOST, 0).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt(KEY_LOUDNESS_BOOST, value.coerceIn(0, 100)).apply()
+
+    var defaultFilterConfig: VideoFilterConfig
+        get() = VideoFilterConfig.fromJsonString(prefs.getString(KEY_DEFAULT_FILTER, null))
+        set(value) = prefs.edit().putString(KEY_DEFAULT_FILTER, value.toJsonString()).apply()
+
+    var subtitleStyle: SubtitleStyleConfig
+        get() = SubtitleStyleConfig(
+            fontSizeSp = prefs.getFloat(KEY_SUB_SIZE, 18f),
+            bottomPaddingPercent = prefs.getInt(KEY_SUB_BOTTOM, 8),
+            bgAlphaPercent = prefs.getInt(KEY_SUB_BG_ALPHA, 45),
+            textColorHex = prefs.getInt(KEY_SUB_COLOR, Color.WHITE),
+            bold = prefs.getBoolean(KEY_SUB_BOLD, false)
+        )
+        set(value) {
+            prefs.edit()
+                .putFloat(KEY_SUB_SIZE, value.fontSizeSp)
+                .putInt(KEY_SUB_BOTTOM, value.bottomPaddingPercent)
+                .putInt(KEY_SUB_BG_ALPHA, value.bgAlphaPercent)
+                .putInt(KEY_SUB_COLOR, value.textColorHex)
+                .putBoolean(KEY_SUB_BOLD, value.bold)
+                .apply()
+        }
+
+    fun getSavedPosition(uriString: String): Long {
+        return prefs.getLong("pos_${uriString.hashCode()}", 0L)
+    }
+
+    fun savePosition(uriString: String, positionMs: Long, durationMs: Long) {
+        val editor = prefs.edit()
+        if (durationMs > 0 && positionMs >= durationMs - 2500L) {
+            editor.remove("pos_${uriString.hashCode()}")
+        } else if (positionMs > 1500L) {
+            editor.putLong("pos_${uriString.hashCode()}", positionMs)
+        }
+        val watched = prefs.getStringSet(KEY_WATCHED_SET, emptySet())?.toMutableSet() ?: mutableSetOf()
+        watched.add(uriString)
+        editor.putStringSet(KEY_WATCHED_SET, watched)
+        editor.putString(KEY_LAST_URI, uriString)
+        editor.apply()
+    }
+
+    fun isWatched(uriString: String): Boolean {
+        return prefs.getStringSet(KEY_WATCHED_SET, emptySet())?.contains(uriString) == true
+    }
+
+    fun getLastPlayedUri(): String? = prefs.getString(KEY_LAST_URI, null)
+
+    fun setLastPlayedMeta(uriString: String, title: String) {
+        prefs.edit()
+            .putString(KEY_LAST_URI, uriString)
+            .putString(KEY_LAST_TITLE, title)
+            .apply()
+    }
+
+    fun getLastPlayedTitle(): String? = prefs.getString(KEY_LAST_TITLE, null)
+
+    fun isFavorite(uriString: String): Boolean {
+        return prefs.getStringSet(KEY_FAVORITES, emptySet())?.contains(uriString) == true
+    }
+
+    fun toggleFavorite(uriString: String): Boolean {
+        val favs = prefs.getStringSet(KEY_FAVORITES, emptySet())?.toMutableSet() ?: mutableSetOf()
+        val added = if (favs.contains(uriString)) {
+            favs.remove(uriString)
+            false
+        } else {
+            favs.add(uriString)
+            true
+        }
+        prefs.edit().putStringSet(KEY_FAVORITES, favs).apply()
+        return added
+    }
+
+    fun getRecentStreams(): List<StreamEntry> {
+        val raw = prefs.getString(KEY_STREAMS, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    add(
+                        StreamEntry(
+                            title = obj.optString("title", "Network Stream"),
+                            url = obj.getString("url"),
+                            addedAtMs = obj.optLong("addedAtMs", 0L)
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun addRecentStream(title: String, url: String) {
+        val current = getRecentStreams().filterNot { it.url == url }.toMutableList()
+        current.add(0, StreamEntry(title.ifBlank { url }, url, System.currentTimeMillis()))
+        val trimmed = current.take(20)
+        val arr = JSONArray()
+        trimmed.forEach { entry ->
+            arr.put(JSONObject().apply {
+                put("title", entry.title)
+                put("url", entry.url)
+                put("addedAtMs", entry.addedAtMs)
+            })
+        }
+        prefs.edit().putString(KEY_STREAMS, arr.toString()).apply()
+    }
+
+    fun removeRecentStream(url: String) {
+        val current = getRecentStreams().filterNot { it.url == url }
+        val arr = JSONArray()
+        current.forEach { entry ->
+            arr.put(JSONObject().apply {
+                put("title", entry.title)
+                put("url", entry.url)
+                put("addedAtMs", entry.addedAtMs)
+            })
+        }
+        prefs.edit().putString(KEY_STREAMS, arr.toString()).apply()
+    }
+
+    companion object {
+        private const val KEY_DESIGN_STYLE = "design_style"
+        private const val KEY_THEME_BRIGHTNESS = "theme_brightness"
+        private const val KEY_ACCENT_PRESET = "accent_preset"
+        private const val KEY_GRID_VIEW = "grid_view"
+        private const val KEY_SORT_ORDER = "sort_order"
+        private const val KEY_DECODER_MODE = "decoder_mode"
+        private const val KEY_DOUBLE_TAP_SEC = "double_tap_sec"
+        private const val KEY_AUTO_RESUME = "auto_resume"
+        private const val KEY_BACKGROUND_PLAY = "background_play"
+        private const val KEY_AUTO_PLAY_NEXT = "auto_play_next"
+        private const val KEY_GESTURES_ENABLED = "gestures_enabled"
+        private const val KEY_AUTO_CHECK_OTA = "auto_check_ota"
+        private const val KEY_EQ_PRESET = "eq_preset"
+        private const val KEY_LOUDNESS_BOOST = "loudness_boost"
+        private const val KEY_DEFAULT_FILTER = "default_filter"
+        private const val KEY_SUB_SIZE = "sub_size"
+        private const val KEY_SUB_BOTTOM = "sub_bottom"
+        private const val KEY_SUB_BG_ALPHA = "sub_bg_alpha"
+        private const val KEY_SUB_COLOR = "sub_color"
+        private const val KEY_SUB_BOLD = "sub_bold"
+        private const val KEY_WATCHED_SET = "watched_uris"
+        private const val KEY_LAST_URI = "last_uri"
+        private const val KEY_LAST_TITLE = "last_title"
+        private const val KEY_FAVORITES = "favorite_uris"
+        private const val KEY_STREAMS = "recent_streams"
+    }
+}

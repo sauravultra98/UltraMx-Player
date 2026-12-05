@@ -1,0 +1,474 @@
+package com.sauravultra.ultramx.player
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.SurfaceTexture
+import android.opengl.EGL14
+import android.opengl.GLES11Ext
+import android.opengl.GLES20
+import android.opengl.GLSurfaceView
+import android.opengl.Matrix
+import android.os.Handler
+import android.os.Looper
+import android.util.AttributeSet
+import android.view.Surface
+import android.view.SurfaceHolder
+import com.sauravultra.ultramx.data.AspectMode
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.FloatBuffer
+import java.nio.IntBuffer
+import java.util.concurrent.atomic.AtomicBoolean
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.opengles.GL10
+
+class VideoGlSurfaceView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null
+) : GLSurfaceView(context, attrs) {
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val renderer: VideoRenderer
+
+    var onSurfaceReady: ((Surface) -> Unit)? = null
+    var onSurfaceDestroyedCallback: (() -> Unit)? = null
+
+    init {
+        setEGLContextClientVersion(2)
+        preserveEGLContextOnPause = false
+        renderer = VideoRenderer()
+        setRenderer(renderer)
+        renderMode = RENDERMODE_WHEN_DIRTY
+    }
+
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        onSurfaceDestroyedCallback?.invoke()
+        super.surfaceDestroyed(holder)
+    }
+
+    fun setFilterConfig(config: VideoFilterConfig) {
+        renderer.filterConfig = config
+        requestRender()
+    }
+
+    fun setBypassFilter(bypass: Boolean) {
+        renderer.bypassFilter = bypass
+        requestRender()
+    }
+
+    fun setVideoSize(width: Int, height: Int, pixelAspectRatio: Float = 1f) {
+        renderer.setVideoSize(width, height, pixelAspectRatio)
+        requestRender()
+    }
+
+    fun setAspectMode(mode: AspectMode) {
+        renderer.aspectMode = mode
+        requestRender()
+    }
+
+    fun setZoomAndPan(zoom: Float, panX: Float, panY: Float) {
+        renderer.zoomScale = zoom.coerceIn(0.5f, 4.0f)
+        renderer.panX = panX.coerceIn(-1.5f, 1.5f)
+        renderer.panY = panY.coerceIn(-1.5f, 1.5f)
+        requestRender()
+    }
+
+    fun captureFrame(callback: (Bitmap?) -> Unit) {
+        renderer.pendingScreenshotCallback = callback
+        renderer.captureRequested.set(true)
+        requestRender()
+    }
+
+    fun releaseOutputSurface() {
+        queueEvent { renderer.releaseSurfaceObjects() }
+    }
+
+    private inner class VideoRenderer : Renderer, SurfaceTexture.OnFrameAvailableListener {
+
+        @Volatile
+        var filterConfig = VideoFilterConfig()
+
+        @Volatile
+        var bypassFilter = false
+
+        @Volatile
+        var aspectMode = AspectMode.FIT
+
+        @Volatile
+        var zoomScale = 1.0f
+
+        @Volatile
+        var panX = 0.0f
+
+        @Volatile
+        var panY = 0.0f
+
+        val captureRequested = AtomicBoolean(false)
+
+        @Volatile
+        var pendingScreenshotCallback: ((Bitmap?) -> Unit)? = null
+
+        private var videoWidth = 16
+        private var videoHeight = 9
+        private var pixelRatio = 1f
+        private var viewWidth = 1
+        private var viewHeight = 1
+
+        private var programId = 0
+        private var oesTextureId = 0
+        private var surfaceTexture: SurfaceTexture? = null
+        private var outputSurface: Surface? = null
+
+        private val stMatrix = FloatArray(16)
+        private val mvpMatrix = FloatArray(16)
+
+        private var aPositionLoc = 0
+        private var aTexCoordLoc = 0
+        private var uMVPMatrixLoc = 0
+        private var uSTMatrixLoc = 0
+        private var uTextureLoc = 0
+        private var uBrightnessLoc = 0
+        private var uContrastLoc = 0
+        private var uSaturationLoc = 0
+        private var uVibranceLoc = 0
+        private var uWarmthLoc = 0
+        private var uTintLoc = 0
+        private var uGammaLoc = 0
+        private var uSharpnessLoc = 0
+        private var uVignetteLoc = 0
+        private var uTexelSizeLoc = 0
+        private var uBypassLoc = 0
+
+        private val vertexBuffer: FloatBuffer = ByteBuffer
+            .allocateDirect(QUAD_VERTICES.size * 4)
+            .order(ByteOrder.nativeOrder())
+            .asFloatBuffer()
+            .apply {
+                put(QUAD_VERTICES)
+                position(0)
+            }
+
+        fun setVideoSize(width: Int, height: Int, ratio: Float) {
+            if (width > 0 && height > 0) {
+                videoWidth = width
+                videoHeight = height
+                pixelRatio = if (ratio > 0f) ratio else 1f
+            }
+        }
+
+        override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+            Matrix.setIdentityM(stMatrix, 0)
+            Matrix.setIdentityM(mvpMatrix, 0)
+
+            programId = createProgram(VERTEX_SHADER, FRAGMENT_SHADER)
+            aPositionLoc = GLES20.glGetAttribLocation(programId, "aPosition")
+            aTexCoordLoc = GLES20.glGetAttribLocation(programId, "aTexCoord")
+            uMVPMatrixLoc = GLES20.glGetUniformLocation(programId, "uMVPMatrix")
+            uSTMatrixLoc = GLES20.glGetUniformLocation(programId, "uSTMatrix")
+            uTextureLoc = GLES20.glGetUniformLocation(programId, "sTexture")
+            uBrightnessLoc = GLES20.glGetUniformLocation(programId, "uBrightness")
+            uContrastLoc = GLES20.glGetUniformLocation(programId, "uContrast")
+            uSaturationLoc = GLES20.glGetUniformLocation(programId, "uSaturation")
+            uVibranceLoc = GLES20.glGetUniformLocation(programId, "uVibrance")
+            uWarmthLoc = GLES20.glGetUniformLocation(programId, "uWarmth")
+            uTintLoc = GLES20.glGetUniformLocation(programId, "uTint")
+            uGammaLoc = GLES20.glGetUniformLocation(programId, "uGamma")
+            uSharpnessLoc = GLES20.glGetUniformLocation(programId, "uSharpness")
+            uVignetteLoc = GLES20.glGetUniformLocation(programId, "uVignette")
+            uTexelSizeLoc = GLES20.glGetUniformLocation(programId, "uTexelSize")
+            uBypassLoc = GLES20.glGetUniformLocation(programId, "uBypass")
+
+            val textures = IntArray(1)
+            GLES20.glGenTextures(1, textures, 0)
+            oesTextureId = textures[0]
+
+            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTextureId)
+            GLES20.glTexParameteri(
+                GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
+                GLES20.GL_TEXTURE_MIN_FILTER,
+                GLES20.GL_LINEAR
+            )
+            GLES20.glTexParameteri(
+                GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
+                GLES20.GL_TEXTURE_MAG_FILTER,
+                GLES20.GL_LINEAR
+            )
+            GLES20.glTexParameteri(
+                GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
+                GLES20.GL_TEXTURE_WRAP_S,
+                GLES20.GL_CLAMP_TO_EDGE
+            )
+            GLES20.glTexParameteri(
+                GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
+                GLES20.GL_TEXTURE_WRAP_T,
+                GLES20.GL_CLAMP_TO_EDGE
+            )
+
+            releaseSurfaceObjects()
+            val st = SurfaceTexture(oesTextureId).apply {
+                setOnFrameAvailableListener(this@VideoRenderer)
+            }
+            val surf = Surface(st)
+            surfaceTexture = st
+            outputSurface = surf
+
+            mainHandler.post {
+                onSurfaceReady?.invoke(surf)
+            }
+        }
+
+        override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
+            viewWidth = width.coerceAtLeast(1)
+            viewHeight = height.coerceAtLeast(1)
+            GLES20.glViewport(0, 0, viewWidth, viewHeight)
+        }
+
+        override fun onDrawFrame(gl: GL10?) {
+            try {
+                surfaceTexture?.updateTexImage()
+                surfaceTexture?.getTransformMatrix(stMatrix)
+            } catch (_: Exception) {
+            }
+
+            GLES20.glClearColor(0f, 0f, 0f, 1f)
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+
+            computeMvpMatrix()
+
+            GLES20.glUseProgram(programId)
+
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTextureId)
+            GLES20.glUniform1i(uTextureLoc, 0)
+
+            GLES20.glUniformMatrix4fv(uMVPMatrixLoc, 1, false, mvpMatrix, 0)
+            GLES20.glUniformMatrix4fv(uSTMatrixLoc, 1, false, stMatrix, 0)
+
+            val cfg = filterConfig
+            GLES20.glUniform1f(uBrightnessLoc, cfg.brightness)
+            GLES20.glUniform1f(uContrastLoc, cfg.contrast)
+            GLES20.glUniform1f(uSaturationLoc, cfg.saturation)
+            GLES20.glUniform1f(uVibranceLoc, cfg.vibrance)
+            GLES20.glUniform1f(uWarmthLoc, cfg.warmth)
+            GLES20.glUniform1f(uTintLoc, cfg.tint)
+            GLES20.glUniform1f(uGammaLoc, cfg.gamma)
+            GLES20.glUniform1f(uSharpnessLoc, cfg.sharpness)
+            GLES20.glUniform1f(uVignetteLoc, cfg.vignette)
+            GLES20.glUniform2f(
+                uTexelSizeLoc,
+                1f / videoWidth.coerceAtLeast(1),
+                1f / videoHeight.coerceAtLeast(1)
+            )
+            GLES20.glUniform1i(uBypassLoc, if (bypassFilter) 1 else 0)
+
+            vertexBuffer.position(0)
+            GLES20.glVertexAttribPointer(aPositionLoc, 3, GLES20.GL_FLOAT, false, 20, vertexBuffer)
+            GLES20.glEnableVertexAttribArray(aPositionLoc)
+
+            vertexBuffer.position(3)
+            GLES20.glVertexAttribPointer(aTexCoordLoc, 2, GLES20.GL_FLOAT, false, 20, vertexBuffer)
+            GLES20.glEnableVertexAttribArray(aTexCoordLoc)
+
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+
+            if (captureRequested.compareAndSet(true, false)) {
+                val bmp = readCurrentFrameBitmap()
+                val cb = pendingScreenshotCallback
+                pendingScreenshotCallback = null
+                mainHandler.post { cb?.invoke(bmp) }
+            }
+        }
+
+        private fun computeMvpMatrix() {
+            Matrix.setIdentityM(mvpMatrix, 0)
+            val viewAspect = viewWidth.toFloat() / viewHeight.toFloat()
+            val rawVideoAspect = (videoWidth.toFloat() * pixelRatio) / videoHeight.toFloat()
+
+            var sx = 1f
+            var sy = 1f
+
+            when (aspectMode) {
+                AspectMode.FIT -> {
+                    if (rawVideoAspect > viewAspect) {
+                        sy = viewAspect / rawVideoAspect
+                    } else {
+                        sx = rawVideoAspect / viewAspect
+                    }
+                }
+                AspectMode.FILL -> {
+                    if (rawVideoAspect > viewAspect) {
+                        sx = rawVideoAspect / viewAspect
+                    } else {
+                        sy = viewAspect / rawVideoAspect
+                    }
+                }
+                AspectMode.STRETCH -> {
+                    sx = 1f
+                    sy = 1f
+                }
+                AspectMode.RATIO_16_9 -> {
+                    val target = 16f / 9f
+                    if (target > viewAspect) sy = viewAspect / target else sx = target / viewAspect
+                }
+                AspectMode.RATIO_4_3 -> {
+                    val target = 4f / 3f
+                    if (target > viewAspect) sy = viewAspect / target else sx = target / viewAspect
+                }
+                AspectMode.ORIGINAL -> {
+                    sx = (videoWidth.toFloat() / viewWidth.toFloat()).coerceAtMost(2f)
+                    sy = (videoHeight.toFloat() / viewHeight.toFloat()).coerceAtMost(2f)
+                }
+            }
+
+            Matrix.translateM(mvpMatrix, 0, panX, panY, 0f)
+            Matrix.scaleM(mvpMatrix, 0, sx * zoomScale, sy * zoomScale, 1f)
+        }
+
+        private fun readCurrentFrameBitmap(): Bitmap? {
+            return try {
+                val w = viewWidth
+                val h = viewHeight
+                val buffer = IntArray(w * h)
+                val intBuffer = IntBuffer.wrap(buffer)
+                intBuffer.position(0)
+                GLES20.glFinish()
+                GLES20.glReadPixels(0, 0, w, h, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, intBuffer)
+
+                val flipped = IntArray(w * h)
+                for (y in 0 until h) {
+                    val srcOffset = y * w
+                    val dstOffset = (h - 1 - y) * w
+                    for (x in 0 until w) {
+                        val rgba = buffer[srcOffset + x]
+                        val b = (rgba shr 16) and 0xFF
+                        val r = (rgba shl 16) and 0xFF0000
+                        val ga = rgba and 0xFF00FF00.toInt()
+                        flipped[dstOffset + x] = ga or r or b
+                    }
+                }
+                Bitmap.createBitmap(flipped, w, h, Bitmap.Config.ARGB_8888)
+            } catch (_: Exception) {
+                null
+            }
+        }
+
+        override fun onFrameAvailable(st: SurfaceTexture?) {
+            requestRender()
+        }
+
+        fun releaseSurfaceObjects() {
+            outputSurface?.release()
+            outputSurface = null
+            surfaceTexture?.release()
+            surfaceTexture = null
+        }
+
+        private fun createProgram(vertexSrc: String, fragmentSrc: String): Int {
+            val vShader = compileShader(GLES20.GL_VERTEX_SHADER, vertexSrc)
+            val fShader = compileShader(GLES20.GL_FRAGMENT_SHADER, fragmentSrc)
+            val program = GLES20.glCreateProgram()
+            GLES20.glAttachShader(program, vShader)
+            GLES20.glAttachShader(program, fShader)
+            GLES20.glLinkProgram(program)
+            GLES20.glDeleteShader(vShader)
+            GLES20.glDeleteShader(fShader)
+            return program
+        }
+
+        private fun compileShader(type: Int, src: String): Int {
+            val shader = GLES20.glCreateShader(type)
+            GLES20.glShaderSource(shader, src)
+            GLES20.glCompileShader(shader)
+            return shader
+        }
+    }
+
+    companion object {
+        private val QUAD_VERTICES = floatArrayOf(
+            -1f, -1f, 0f, 0f, 0f,
+            1f, -1f, 0f, 1f, 0f,
+            -1f, 1f, 0f, 0f, 1f,
+            1f, 1f, 0f, 1f, 1f
+        )
+
+        private const val VERTEX_SHADER = """
+            uniform mat4 uMVPMatrix;
+            uniform mat4 uSTMatrix;
+            attribute vec4 aPosition;
+            attribute vec4 aTexCoord;
+            varying vec2 vTexCoord;
+            varying vec2 vScreenCoord;
+            void main() {
+                gl_Position = uMVPMatrix * aPosition;
+                vTexCoord = (uSTMatrix * aTexCoord).xy;
+                vScreenCoord = aTexCoord.xy;
+            }
+        """
+
+        private const val FRAGMENT_SHADER = """
+            #extension GL_OES_EGL_image_external : require
+            precision highp float;
+            uniform samplerExternalOES sTexture;
+            varying vec2 vTexCoord;
+            varying vec2 vScreenCoord;
+
+            uniform float uBrightness;
+            uniform float uContrast;
+            uniform float uSaturation;
+            uniform float uVibrance;
+            uniform float uWarmth;
+            uniform float uTint;
+            uniform float uGamma;
+            uniform float uSharpness;
+            uniform float uVignette;
+            uniform vec2 uTexelSize;
+            uniform int uBypass;
+
+            void main() {
+                vec3 color = texture2D(sTexture, vTexCoord).rgb;
+                if (uBypass == 1) {
+                    gl_FragColor = vec4(color, 1.0);
+                    return;
+                }
+
+                if (uSharpness > 0.01) {
+                    vec3 n = texture2D(sTexture, vTexCoord + vec2(0.0, uTexelSize.y)).rgb;
+                    vec3 s = texture2D(sTexture, vTexCoord - vec2(0.0, uTexelSize.y)).rgb;
+                    vec3 e = texture2D(sTexture, vTexCoord + vec2(uTexelSize.x, 0.0)).rgb;
+                    vec3 w = texture2D(sTexture, vTexCoord - vec2(uTexelSize.x, 0.0)).rgb;
+                    vec3 blur = (n + s + e + w) * 0.25;
+                    color = clamp(color + (color - blur) * (uSharpness * 1.8), 0.0, 1.0);
+                }
+
+                color = pow(max(color, vec3(0.0001)), vec3(1.0 / max(uGamma, 0.1)));
+                color = (color - 0.5) * uContrast + 0.5 + uBrightness;
+
+                color.r += uWarmth * 0.12;
+                color.b -= uWarmth * 0.12;
+                color.g += uTint * 0.08;
+                color.r -= uTint * 0.04;
+                color.b -= uTint * 0.04;
+
+                float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+                color = mix(vec3(luma), color, uSaturation);
+
+                if (abs(uVibrance) > 0.005) {
+                    float maxC = max(color.r, max(color.g, color.b));
+                    float minC = min(color.r, min(color.g, color.b));
+                    float sat = maxC - minC;
+                    float amt = uVibrance * (1.0 - sat);
+                    float lum = dot(color, vec3(0.2126, 0.7152, 0.0722));
+                    color = mix(vec3(lum), color, 1.0 + amt);
+                }
+
+                if (uVignette > 0.01) {
+                    vec2 d = vScreenCoord - vec2(0.5);
+                    float dist = dot(d, d);
+                    color *= clamp(1.0 - dist * uVignette * 1.5, 0.0, 1.0);
+                }
+
+                gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+            }
+        """
+    }
+}

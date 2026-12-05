@@ -1,0 +1,236 @@
+package com.sauravultra.ultramx.player
+
+import android.content.Context
+import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
+import android.net.Uri
+import android.view.Surface
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import com.sauravultra.ultramx.UltraMxApp
+import com.sauravultra.ultramx.data.DecoderMode
+import com.sauravultra.ultramx.data.MediaScanner
+import com.sauravultra.ultramx.data.VideoItem
+import java.io.File
+
+object PlayerHolder {
+
+    var player: ExoPlayer? = null
+        private set
+
+    var playlist: List<VideoItem> = emptyList()
+    var currentIndex: Int = 0
+    var currentTitle: String = "UltraMx Player"
+    var currentUriString: String = ""
+    var decoderMode: DecoderMode = DecoderMode.HW_PLUS
+    var isBackgroundServiceActive: Boolean = false
+
+    private var equalizer: Equalizer? = null
+    private var loudnessEnhancer: LoudnessEnhancer? = null
+    private var currentAudioSessionId: Int = C.AUDIO_SESSION_ID_UNSET
+
+    val eqPresetNames = listOf("Flat", "Bass Boost", "Cinema", "Dialogue", "Night")
+
+    fun getOrCreatePlayer(context: Context, mode: DecoderMode = decoderMode): ExoPlayer {
+        val existing = player
+        if (existing != null && mode == decoderMode) {
+            return existing
+        }
+        return rebuildPlayer(context.applicationContext, mode)
+    }
+
+    fun rebuildPlayer(context: Context, mode: DecoderMode): ExoPlayer {
+        val prev = player
+        val prevItem = prev?.currentMediaItem
+        val prevPos = prev?.currentPosition ?: 0L
+        val prevPlay = prev?.playWhenReady ?: false
+        val prevSpeed = prev?.playbackParameters?.speed ?: 1.0f
+
+        releaseAudioEffects()
+        prev?.release()
+
+        decoderMode = mode
+        val renderersFactory = DefaultRenderersFactory(context).apply {
+            setExtensionRendererMode(
+                if (mode == DecoderMode.SW) {
+                    DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+                } else {
+                    DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+                }
+            )
+            setMediaCodecSelector(
+                if (mode == DecoderMode.SW) {
+                    MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
+                        MediaCodecSelector.DEFAULT
+                            .getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)
+                            .sortedBy { if (it.hardwareAccelerated) 1 else 0 }
+                    }
+                } else {
+                    MediaCodecSelector.DEFAULT
+                }
+            )
+        }
+
+        val trackSelector = DefaultTrackSelector(context)
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+            .build()
+
+        val exo = ExoPlayer.Builder(context, renderersFactory)
+            .setTrackSelector(trackSelector)
+            .setAudioAttributes(audioAttributes, true)
+            .setHandleAudioBecomingNoisy(true)
+            .build()
+
+        if (prevItem != null) {
+            exo.setMediaItem(prevItem, prevPos)
+            exo.playbackParameters = PlaybackParameters(prevSpeed)
+            exo.playWhenReady = prevPlay
+            exo.prepare()
+        }
+
+        player = exo
+        return exo
+    }
+
+    fun buildMediaItem(
+        uri: Uri,
+        videoPath: String = "",
+        extraSubtitleUris: List<Uri> = emptyList()
+    ): MediaItem {
+        val subs = mutableListOf<MediaItem.SubtitleConfiguration>()
+
+        if (videoPath.isNotBlank()) {
+            MediaScanner.findSidecarSubtitles(videoPath).forEach { file ->
+                subs.add(buildSubtitleConfig(Uri.fromFile(file), file.name))
+            }
+        }
+        extraSubtitleUris.forEach { subUri ->
+            subs.add(buildSubtitleConfig(subUri, subUri.lastPathSegment ?: "External"))
+        }
+
+        return MediaItem.Builder()
+            .setUri(uri)
+            .setSubtitleConfigurations(subs)
+            .build()
+    }
+
+    fun buildSubtitleConfig(uri: Uri, nameHint: String): MediaItem.SubtitleConfiguration {
+        val lower = nameHint.lowercase()
+        val mime = when {
+            lower.endsWith(".vtt") -> MimeTypes.TEXT_VTT
+            lower.endsWith(".ass") || lower.endsWith(".ssa") -> MimeTypes.TEXT_SSA
+            lower.endsWith(".ttml") || lower.endsWith(".xml") -> MimeTypes.APPLICATION_TTML
+            else -> MimeTypes.APPLICATION_SUBRIP
+        }
+        return MediaItem.SubtitleConfiguration.Builder(uri)
+            .setMimeType(mime)
+            .setLanguage("en")
+            .setLabel(File(nameHint).nameWithoutExtension)
+            .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+            .build()
+    }
+
+    fun attachAudioEffects(audioSessionId: Int) {
+        if (audioSessionId == C.AUDIO_SESSION_ID_UNSET || audioSessionId == 0) return
+        if (audioSessionId == currentAudioSessionId && equalizer != null) return
+
+        releaseAudioEffects()
+        currentAudioSessionId = audioSessionId
+        val prefs = UltraMxApp.instance.prefs
+
+        try {
+            equalizer = Equalizer(0, audioSessionId).apply {
+                enabled = true
+            }
+            applyEqPreset(prefs.eqPresetIndex)
+        } catch (_: Exception) {
+            equalizer = null
+        }
+
+        try {
+            loudnessEnhancer = LoudnessEnhancer(audioSessionId).apply {
+                val boost = prefs.loudnessBoostPercent
+                enabled = boost > 0
+                setTargetGain(boost * 15)
+            }
+        } catch (_: Exception) {
+            loudnessEnhancer = null
+        }
+    }
+
+    fun applyEqPreset(presetIndex: Int) {
+        UltraMxApp.instance.prefs.eqPresetIndex = presetIndex
+        val eq = equalizer ?: return
+        try {
+            val bands = eq.numberOfBands.toInt()
+            val minLevel = eq.bandLevelRange[0].toInt()
+            val maxLevel = eq.bandLevelRange[1].toInt()
+            val span = (maxLevel - minLevel) / 2
+            val curve = when (presetIndex) {
+                1 -> floatArrayOf(0.75f, 0.50f, 0.10f, 0.0f, 0.15f)    // Bass Boost
+                2 -> floatArrayOf(0.50f, 0.25f, -0.10f, 0.25f, 0.45f)  // Cinema
+                3 -> floatArrayOf(-0.35f, 0.10f, 0.65f, 0.55f, 0.15f)  // Dialogue
+                4 -> floatArrayOf(-0.45f, -0.15f, 0.20f, 0.10f, -0.35f)// Night
+                else -> floatArrayOf(0f, 0f, 0f, 0f, 0f)               // Flat
+            }
+            for (b in 0 until bands) {
+                val factor = curve.getOrElse(b) { 0f }
+                val level = (factor * span).toInt().coerceIn(minLevel, maxLevel).toShort()
+                eq.setBandLevel(b.toShort(), level)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    fun setLoudnessBoostPercent(percent: Int) {
+        val clamped = percent.coerceIn(0, 100)
+        UltraMxApp.instance.prefs.loudnessBoostPercent = clamped
+        try {
+            loudnessEnhancer?.apply {
+                enabled = clamped > 0
+                setTargetGain(clamped * 15)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    fun attachSurface(surface: Surface?) {
+        player?.setVideoSurface(surface)
+    }
+
+    fun clearSurface() {
+        player?.clearVideoSurface()
+    }
+
+    fun releaseAudioEffects() {
+        try {
+            equalizer?.release()
+        } catch (_: Exception) {
+        }
+        equalizer = null
+        try {
+            loudnessEnhancer?.release()
+        } catch (_: Exception) {
+        }
+        loudnessEnhancer = null
+        currentAudioSessionId = C.AUDIO_SESSION_ID_UNSET
+    }
+
+    fun releaseAll() {
+        releaseAudioEffects()
+        player?.release()
+        player = null
+        playlist = emptyList()
+        currentIndex = 0
+        currentUriString = ""
+    }
+}

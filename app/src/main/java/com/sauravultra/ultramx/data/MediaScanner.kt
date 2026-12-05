@@ -1,0 +1,189 @@
+package com.sauravultra.ultramx.data
+
+import android.content.ContentUris
+import android.content.Context
+import android.graphics.Bitmap
+import android.media.ThumbnailUtils
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
+import android.util.LruCache
+import android.util.Size
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.Locale
+
+object MediaScanner {
+
+    private val thumbCache = object : LruCache<Long, Bitmap>(64) {}
+
+    suspend fun scanLibrary(context: Context, sortOrder: SortOrder): Pair<List<VideoFolder>, List<VideoItem>> =
+        withContext(Dispatchers.IO) {
+            val videos = mutableListOf<VideoItem>()
+            val projection = arrayOf(
+                MediaStore.Video.Media._ID,
+                MediaStore.Video.Media.TITLE,
+                MediaStore.Video.Media.DISPLAY_NAME,
+                MediaStore.Video.Media.DATA,
+                MediaStore.Video.Media.BUCKET_ID,
+                MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
+                MediaStore.Video.Media.DURATION,
+                MediaStore.Video.Media.SIZE,
+                MediaStore.Video.Media.WIDTH,
+                MediaStore.Video.Media.HEIGHT,
+                MediaStore.Video.Media.DATE_ADDED,
+                MediaStore.Video.Media.MIME_TYPE
+            )
+
+            val queryUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+            context.contentResolver.query(
+                queryUri,
+                projection,
+                null,
+                null,
+                "${MediaStore.Video.Media.DATE_ADDED} DESC"
+            )?.use { cursor ->
+                val idCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
+                val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.TITLE)
+                val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME)
+                val dataCol = cursor.getColumnIndex(MediaStore.Video.Media.DATA)
+                val bucketIdCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_ID)
+                val bucketNameCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
+                val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
+                val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
+                val widthCol = cursor.getColumnIndex(MediaStore.Video.Media.WIDTH)
+                val heightCol = cursor.getColumnIndex(MediaStore.Video.Media.HEIGHT)
+                val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)
+                val mimeCol = cursor.getColumnIndex(MediaStore.Video.Media.MIME_TYPE)
+
+                while (cursor.moveToNext()) {
+                    val id = cursor.getLong(idCol)
+                    val contentUri = ContentUris.withAppendedId(queryUri, id)
+                    val displayName = cursor.getString(nameCol) ?: "Video"
+                    val title = cursor.getString(titleCol)?.takeIf { it.isNotBlank() }
+                        ?: displayName.substringBeforeLast('.')
+                    val path = if (dataCol >= 0) cursor.getString(dataCol) ?: "" else ""
+                    val bucketId = if (bucketIdCol >= 0) cursor.getString(bucketIdCol) ?: "root" else "root"
+                    val folderName = if (bucketNameCol >= 0) {
+                        cursor.getString(bucketNameCol)?.takeIf { it.isNotBlank() } ?: "Internal Storage"
+                    } else {
+                        "Internal Storage"
+                    }
+                    val durationMs = cursor.getLong(durationCol).coerceAtLeast(0L)
+                    val sizeBytes = cursor.getLong(sizeCol).coerceAtLeast(0L)
+                    val width = if (widthCol >= 0) cursor.getInt(widthCol) else 0
+                    val height = if (heightCol >= 0) cursor.getInt(heightCol) else 0
+                    val dateAdded = cursor.getLong(dateCol)
+                    val mime = if (mimeCol >= 0) cursor.getString(mimeCol) ?: "video/*" else "video/*"
+
+                    if (sizeBytes > 0) {
+                        videos.add(
+                            VideoItem(
+                                id = id,
+                                title = title,
+                                displayName = displayName,
+                                uriString = contentUri.toString(),
+                                path = path,
+                                folderName = folderName,
+                                bucketId = bucketId,
+                                durationMs = durationMs,
+                                sizeBytes = sizeBytes,
+                                width = width,
+                                height = height,
+                                dateAddedSec = dateAdded,
+                                mimeType = mime
+                            )
+                        )
+                    }
+                }
+            }
+
+            val sortedVideos = sortVideos(videos, sortOrder)
+            val folders = sortedVideos
+                .groupBy { it.bucketId }
+                .map { (bucketId, list) ->
+                    val first = list.first()
+                    val folderPath = first.path.substringBeforeLast('/', first.folderName)
+                    VideoFolder(
+                        bucketId = bucketId,
+                        name = first.folderName,
+                        path = folderPath,
+                        videos = sortVideos(list, sortOrder),
+                        totalSizeBytes = list.sumOf { it.sizeBytes },
+                        latestDateSec = list.maxOfOrNull { it.dateAddedSec } ?: 0L
+                    )
+                }
+                .sortedByDescending { it.latestDateSec }
+
+            Pair(folders, sortedVideos)
+        }
+
+    fun sortVideos(videos: List<VideoItem>, order: SortOrder): List<VideoItem> {
+        return when (order) {
+            SortOrder.DATE_DESC -> videos.sortedByDescending { it.dateAddedSec }
+            SortOrder.DATE_ASC -> videos.sortedBy { it.dateAddedSec }
+            SortOrder.NAME_ASC -> videos.sortedBy { it.displayName.lowercase(Locale.ROOT) }
+            SortOrder.NAME_DESC -> videos.sortedByDescending { it.displayName.lowercase(Locale.ROOT) }
+            SortOrder.SIZE_DESC -> videos.sortedByDescending { it.sizeBytes }
+            SortOrder.DURATION_DESC -> videos.sortedByDescending { it.durationMs }
+        }
+    }
+
+    suspend fun loadThumbnail(context: Context, video: VideoItem): Bitmap? = withContext(Dispatchers.IO) {
+        if (video.id <= 0L) return@withContext null
+        thumbCache.get(video.id)?.let { return@withContext it }
+        val bmp = try {
+            val uri = Uri.parse(video.uriString)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                context.contentResolver.loadThumbnail(uri, Size(360, 220), null)
+            } else {
+                @Suppress("DEPRECATION")
+                ThumbnailUtils.createVideoThumbnail(video.path, MediaStore.Images.Thumbnails.MINI_KIND)
+            }
+        } catch (_: Exception) {
+            null
+        }
+        if (bmp != null) {
+            thumbCache.put(video.id, bmp)
+        }
+        bmp
+    }
+
+    fun findSidecarSubtitles(videoPath: String): List<File> {
+        if (videoPath.isBlank()) return emptyList()
+        val videoFile = File(videoPath)
+        val parent = videoFile.parentFile ?: return emptyList()
+        if (!parent.exists() || !parent.canRead()) return emptyList()
+        val baseName = videoFile.nameWithoutExtension.lowercase(Locale.ROOT)
+        val exts = setOf("srt", "vtt", "ass", "ssa", "ttml")
+        return parent.listFiles()?.filter { file ->
+            file.isFile &&
+                file.extension.lowercase(Locale.ROOT) in exts &&
+                file.nameWithoutExtension.lowercase(Locale.ROOT).startsWith(baseName)
+        } ?: emptyList()
+    }
+
+    fun formatDuration(ms: Long): String {
+        if (ms <= 0L) return "00:00"
+        val totalSeconds = ms / 1000L
+        val seconds = totalSeconds % 60L
+        val minutes = (totalSeconds / 60L) % 60L
+        val hours = totalSeconds / 3600L
+        return if (hours > 0) {
+            String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
+        } else {
+            String.format(Locale.US, "%02d:%02d", minutes, seconds)
+        }
+    }
+
+    fun formatSize(bytes: Long): String {
+        if (bytes < 1024L) return "$bytes B"
+        val kb = bytes / 1024.0
+        if (kb < 1024.0) return String.format(Locale.US, "%.0f KB", kb)
+        val mb = kb / 1024.0
+        if (mb < 1024.0) return String.format(Locale.US, "%.1f MB", mb)
+        val gb = mb / 1024.0
+        return String.format(Locale.US, "%.2f GB", gb)
+    }
+}

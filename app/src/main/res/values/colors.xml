@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Material 3 Default Palette -->
+    <color name="m3_primary">#2563EB</color>
+    <color name="m3_on_primary">#FFFFFF</color>
+    <color name="m3_primary_container">#DBEAFE</color>
+    <color name="m3_on_primary_container">#1E3A8A</color>
+
+    <color name="m3_bg_light">#F8FAFC</color>
+    <color name="m3_surface_light">#FFFFFF</color>
+    <color name="m3_surface_variant_light">#EEF2F6</color>
+    <color name="m3_text_primary_light">#0F172A</color>
+    <color name="m3_text_secondary_light">#475569</color>
+
+    <color name="m3_bg_dark">#0E1116</color>
+    <color name="m3_surface_dark">#181C24</color>
+    <color name="m3_surface_variant_dark">#222834</color>
+    <color name="m3_text_primary_dark">#F8FAFC</color>
+    <color name="m3_text_secondary_dark">#94A3B8</color>
+
+    <!-- ColorOS 17 Luminous Glass Accents -->
+    <color name="cos_aqua">#0EA5E9</color>
+    <color name="cos_emerald">#10B981</color>
+    <color name="cos_violet">#8B5CF6</color>
+    <color name="cos_amber">#F59E0B</color>
+
+    <!-- Glass & Overlay Constants -->
+    <color name="cos_glass_light">#CCFFFFFF</color>
+    <color name="cos_glass_border_light">#66FFFFFF</color>
+    <color name="cos_glass_dark">#B3161B26</color>
+    <color name="cos_glass_border_dark">#2EFFFFFF</color>
+    <color name="amoled_black">#000000</color>
+    <color name="player_scrim">#99000000</color>
+    <color name="player_glass">#AA121722</color>
+    <color name="player_glass_stroke">#33FFFFFF</color>
+</resources>
