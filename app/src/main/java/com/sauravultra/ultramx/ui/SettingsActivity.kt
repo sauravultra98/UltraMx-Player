@@ -1,8 +1,10 @@
 package com.sauravultra.ultramx.ui
 
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -14,6 +16,7 @@ import com.sauravultra.ultramx.data.DecoderMode
 import com.sauravultra.ultramx.data.DesignStyle
 import com.sauravultra.ultramx.data.ThemeBrightness
 import com.sauravultra.ultramx.databinding.ActivitySettingsBinding
+import com.sauravultra.ultramx.theme.ColorPickerDialogHelper
 import com.sauravultra.ultramx.theme.ThemeEngine
 import com.sauravultra.ultramx.theme.ThemePalette
 
@@ -36,6 +39,17 @@ class SettingsActivity : AppCompatActivity() {
         b.optMaterialDesign.setOnClickListener {
             prefs.designStyle = DesignStyle.MATERIAL_3
             refreshThemeUi()
+        }
+
+        b.btnCustomColor.setOnClickListener {
+            ColorPickerDialogHelper.showThemeColorDialog(this, prefs) {
+                refreshThemeUi()
+            }
+        }
+
+        b.switchDualToneHeader.isChecked = prefs.dualToneHeaderEnabled
+        b.switchDualToneHeader.setOnCheckedChangeListener { _, checked ->
+            prefs.dualToneHeaderEnabled = checked
         }
 
         b.switchAutoResume.isChecked = prefs.autoResume
@@ -81,8 +95,10 @@ class SettingsActivity : AppCompatActivity() {
         b.tvDoubleTapLabel.setTextColor(palette.textPrimary)
         b.tvOtaSectionTitle.setTextColor(palette.textPrimary)
         b.tvCurrentVersion.setTextColor(palette.textSecondary)
+        b.btnCustomColor.setTextColor(palette.primary)
 
         listOf(
+            b.switchDualToneHeader,
             b.switchAutoResume,
             b.switchAutoPlayNext,
             b.switchGestures,
@@ -90,6 +106,7 @@ class SettingsActivity : AppCompatActivity() {
             b.switchAutoOta
         ).forEach { it.setTextColor(palette.textPrimary) }
 
+        b.switchDualToneHeader.isChecked = prefs.dualToneHeaderEnabled
         b.btnCheckOtaNow.setBackgroundColor(palette.primary)
 
         styleDesignOption(b.optFluidDesign, b.tvOptFluidTitle, b.tvOptFluidSub, palette.isFluid, palette)
@@ -131,13 +148,34 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun buildAccentChips(palette: ThemePalette) {
         b.accentRow.removeAllViews()
+        val d = resources.displayMetrics.density
         AccentPreset.entries.forEach { preset ->
-            val selected = prefs.accentPreset == preset
-            val chip = makeOptionChip(preset.label, selected, palette, customColor = preset.primaryHex) {
-                prefs.accentPreset = preset
-                refreshThemeUi()
+            val selected = prefs.customAccentHex == 0 && prefs.accentPreset == preset
+            val dot = TextView(this).apply {
+                val size = (38 * d).toInt()
+                layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                    marginEnd = (10 * d).toInt()
+                }
+                gravity = Gravity.CENTER
+                text = if (selected) "✓" else ""
+                textSize = 14f
+                setTextColor(Color.WHITE)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(preset.primaryHex)
+                    if (selected) {
+                        setStroke((2.5f * d).toInt(), palette.textPrimary)
+                    } else {
+                        setStroke((1f * d).toInt(), ColorUtils.setAlphaComponent(Color.WHITE, 90))
+                    }
+                }
+                setOnClickListener {
+                    prefs.accentPreset = preset
+                    prefs.customAccentHex = 0
+                    refreshThemeUi()
+                }
             }
-            b.accentRow.addView(chip)
+            b.accentRow.addView(dot)
         }
     }
 

@@ -35,7 +35,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
 
     init {
         setEGLContextClientVersion(2)
-        preserveEGLContextOnPause = false
+        preserveEGLContextOnPause = true
         renderer = VideoRenderer()
         setRenderer(renderer)
         renderMode = RENDERMODE_WHEN_DIRTY
@@ -407,7 +407,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
 
         private const val FRAGMENT_SHADER = """
             #extension GL_OES_EGL_image_external : require
-            precision highp float;
+            precision mediump float;
             uniform samplerExternalOES sTexture;
             varying vec2 vTexCoord;
             varying vec2 vScreenCoord;
@@ -440,17 +440,23 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                     color = clamp(color + (color - blur) * (uSharpness * 1.8), 0.0, 1.0);
                 }
 
-                color = pow(max(color, vec3(0.0001)), vec3(1.0 / max(uGamma, 0.1)));
-                color = (color - 0.5) * uContrast + 0.5 + uBrightness;
+                if (abs(uGamma - 1.0) > 0.01) {
+                    color = pow(max(color, vec3(0.0001)), vec3(1.0 / max(uGamma, 0.1)));
+                }
+                if (abs(uContrast - 1.0) > 0.01 || abs(uBrightness) > 0.005) {
+                    color = (color - 0.5) * uContrast + 0.5 + uBrightness;
+                }
 
-                color.r += uWarmth * 0.12;
-                color.b -= uWarmth * 0.12;
-                color.g += uTint * 0.08;
-                color.r -= uTint * 0.04;
-                color.b -= uTint * 0.04;
+                if (abs(uWarmth) > 0.005 || abs(uTint) > 0.005) {
+                    color.r += uWarmth * 0.12 - uTint * 0.04;
+                    color.g += uTint * 0.08;
+                    color.b -= uWarmth * 0.12 + uTint * 0.04;
+                }
 
-                float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
-                color = mix(vec3(luma), color, uSaturation);
+                if (abs(uSaturation - 1.0) > 0.01) {
+                    float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+                    color = mix(vec3(luma), color, uSaturation);
+                }
 
                 if (abs(uVibrance) > 0.005) {
                     float maxC = max(color.r, max(color.g, color.b));

@@ -5,13 +5,17 @@ import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
 import android.view.Surface
+import android.view.SurfaceView
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import com.sauravultra.ultramx.UltraMxApp
@@ -57,12 +61,25 @@ object PlayerHolder {
         prev?.release()
 
         decoderMode = mode
-        val renderersFactory = DefaultRenderersFactory(context).apply {
+        val renderersFactory = object : DefaultRenderersFactory(context) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean
+            ): AudioSink {
+                return DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(false)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .build()
+            }
+        }.apply {
+            // PREFER extension renderer so Jellyfin FfmpegAudioRenderer decodes DDP5.1/EAC3/AC3/DTS/TrueHD
+            // cleanly to stereo PCM while Video stays Hardware-accelerated in HW+!
             setExtensionRendererMode(
-                if (mode == DecoderMode.SW) {
-                    DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
-                } else {
+                if (mode == DecoderMode.HW) {
                     DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+                } else {
+                    DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
                 }
             )
             setMediaCodecSelector(
@@ -78,7 +95,17 @@ object PlayerHolder {
             )
         }
 
-        val trackSelector = DefaultTrackSelector(context)
+        val trackSelector = DefaultTrackSelector(context).apply {
+            parameters = buildUponParameters()
+                .setTunnelingEnabled(false)
+                .build()
+        }
+
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(15_000, 50_000, 800, 2_000)
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
+
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
@@ -86,6 +113,7 @@ object PlayerHolder {
 
         val exo = ExoPlayer.Builder(context, renderersFactory)
             .setTrackSelector(trackSelector)
+            .setLoadControl(loadControl)
             .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
             .build()
@@ -141,46 +169,46 @@ object PlayerHolder {
 
     fun attachAudioEffects(audioSessionId: Int) {
         if (audioSessionId == C.AUDIO_SESSION_ID_UNSET || audioSessionId == 0) return
-        if (audioSessionId == currentAudioSessionId && equalizer != null) return
+        if (audioSessionId == currentAudioSessionId) return
 
         releaseAudioEffects()
         currentAudioSessionId = audioSessionId
         val prefs = UltraMxApp.instance.prefs
 
-        try {
-            equalizer = Equalizer(0, audioSessionId).apply {
-                enabled = true
-            }
+        if (prefs.eqPresetIndex != 0) {
             applyEqPreset(prefs.eqPresetIndex)
-        } catch (_: Exception) {
-            equalizer = null
         }
-
-        try {
-            loudnessEnhancer = LoudnessEnhancer(audioSessionId).apply {
-                val boost = prefs.loudnessBoostPercent
-                enabled = boost > 0
-                setTargetGain(boost * 15)
-            }
-        } catch (_: Exception) {
-            loudnessEnhancer = null
+        if (prefs.loudnessBoostPercent > 0) {
+            setLoudnessBoostPercent(prefs.loudnessBoostPercent)
         }
     }
 
     fun applyEqPreset(presetIndex: Int) {
         UltraMxApp.instance.prefs.eqPresetIndex = presetIndex
-        val eq = equalizer ?: return
+        if (presetIndex == 0) {
+            try {
+                equalizer?.enabled = false
+                equalizer?.release()
+            } catch (_: Exception) {
+            }
+            equalizer = null
+            return
+        }
+        val session = currentAudioSessionId
+        if (session == C.AUDIO_SESSION_ID_UNSET || session == 0) return
         try {
+            val eq = equalizer ?: Equalizer(0, session).also { equalizer = it }
+            eq.enabled = true
             val bands = eq.numberOfBands.toInt()
             val minLevel = eq.bandLevelRange[0].toInt()
             val maxLevel = eq.bandLevelRange[1].toInt()
             val span = (maxLevel - minLevel) / 2
             val curve = when (presetIndex) {
-                1 -> floatArrayOf(0.75f, 0.50f, 0.10f, 0.0f, 0.15f)    // Bass Boost
-                2 -> floatArrayOf(0.50f, 0.25f, -0.10f, 0.25f, 0.45f)  // Cinema
-                3 -> floatArrayOf(-0.35f, 0.10f, 0.65f, 0.55f, 0.15f)  // Dialogue
-                4 -> floatArrayOf(-0.45f, -0.15f, 0.20f, 0.10f, -0.35f)// Night
-                else -> floatArrayOf(0f, 0f, 0f, 0f, 0f)               // Flat
+                1 -> floatArrayOf(0.75f, 0.50f, 0.10f, 0.0f, 0.15f)
+                2 -> floatArrayOf(0.50f, 0.25f, -0.10f, 0.25f, 0.45f)
+                3 -> floatArrayOf(-0.35f, 0.10f, 0.65f, 0.55f, 0.15f)
+                4 -> floatArrayOf(-0.45f, -0.15f, 0.20f, 0.10f, -0.35f)
+                else -> floatArrayOf(0f, 0f, 0f, 0f, 0f)
             }
             for (b in 0 until bands) {
                 val factor = curve.getOrElse(b) { 0f }
@@ -194,12 +222,28 @@ object PlayerHolder {
     fun setLoudnessBoostPercent(percent: Int) {
         val clamped = percent.coerceIn(0, 100)
         UltraMxApp.instance.prefs.loudnessBoostPercent = clamped
-        try {
-            loudnessEnhancer?.apply {
-                enabled = clamped > 0
-                setTargetGain(clamped * 15)
+        if (clamped == 0) {
+            try {
+                loudnessEnhancer?.enabled = false
+                loudnessEnhancer?.release()
+            } catch (_: Exception) {
             }
+            loudnessEnhancer = null
+            return
+        }
+        val session = currentAudioSessionId
+        if (session == C.AUDIO_SESSION_ID_UNSET || session == 0) return
+        try {
+            val le = loudnessEnhancer ?: LoudnessEnhancer(session).also { loudnessEnhancer = it }
+            le.enabled = true
+            le.setTargetGain(clamped * 15)
         } catch (_: Exception) {
+        }
+    }
+
+    fun attachSurfaceView(surfaceView: SurfaceView?) {
+        if (surfaceView != null) {
+            player?.setVideoSurfaceView(surfaceView)
         }
     }
 

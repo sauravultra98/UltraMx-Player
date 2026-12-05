@@ -46,6 +46,7 @@ object ThemeEngine {
         val style = prefs.designStyle
         val brightness = prefs.themeBrightness
         val accent = prefs.accentPreset
+        val customHex = prefs.customAccentHex
 
         val systemDark = (context.resources.configuration.uiMode and
             Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
@@ -57,16 +58,25 @@ object ThemeEngine {
         }
         val isAmoled = brightness == ThemeBrightness.AMOLED
 
-        val primary = accent.primaryHex
-        val secondary = accent.secondaryHex
-        val primaryContainer = if (isDark) accent.containerDarkHex else accent.containerLightHex
+        val primary = if (customHex != 0) customHex else accent.primaryHex
+        val secondary = if (customHex != 0) {
+            ColorUtils.blendARGB(customHex, Color.WHITE, 0.28f)
+        } else {
+            accent.secondaryHex
+        }
+        val primaryContainer = if (customHex != 0) {
+            if (isDark) ColorUtils.blendARGB(customHex, Color.BLACK, 0.65f)
+            else ColorUtils.blendARGB(customHex, Color.WHITE, 0.80f)
+        } else {
+            if (isDark) accent.containerDarkHex else accent.containerLightHex
+        }
 
         val bg = when {
             isAmoled -> Color.BLACK
             isDark && style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#080D16")
             isDark -> Color.parseColor("#0F131A")
-            style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#EFF5FC")
-            else -> Color.parseColor("#F7F9FC")
+            style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#ECF3FB")
+            else -> Color.parseColor("#F1F5FA")
         }
 
         val bgTop = if (style == DesignStyle.COLOROS_17_FLUID) {
@@ -79,7 +89,6 @@ object ThemeEngine {
             isAmoled -> Color.parseColor("#0D1017")
             isDark && style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#131B2B")
             isDark -> Color.parseColor("#181E28")
-            style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#FFFFFF")
             else -> Color.parseColor("#FFFFFF")
         }
 
@@ -87,8 +96,8 @@ object ThemeEngine {
             isAmoled -> Color.parseColor("#151A24")
             isDark && style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#1C273D")
             isDark -> Color.parseColor("#222A38")
-            style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#F5F9FF")
-            else -> Color.parseColor("#EEF2F8")
+            style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#F4F8FF")
+            else -> Color.parseColor("#E6ECF5")
         }
 
         val surfaceGlass = if (style == DesignStyle.COLOROS_17_FLUID) {
@@ -102,9 +111,9 @@ object ThemeEngine {
         }
 
         val strokeColor = if (style == DesignStyle.COLOROS_17_FLUID) {
-            if (isDark) Color.parseColor("#38FFFFFF") else Color.parseColor("#AAFFFFFF")
+            if (isDark) Color.parseColor("#38FFFFFF") else Color.parseColor("#B8FFFFFF")
         } else {
-            if (isDark) Color.parseColor("#1AFFFFFF") else Color.parseColor("#140F172A")
+            if (isDark) Color.parseColor("#1AFFFFFF") else Color.parseColor("#180F172A")
         }
 
         val textPrimary = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#0F172A")
@@ -141,6 +150,42 @@ object ThemeEngine {
         } else {
             view.setBackgroundColor(palette.background)
         }
+    }
+
+    fun applyDualToneGlassHeader(view: View, palette: ThemePalette, enabled: Boolean) {
+        val d = view.resources.displayMetrics.density
+        if (!enabled) {
+            view.background = null
+            view.setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
+            view.elevation = 0f
+            return
+        }
+
+        // Rich dual-tone glass card blending two distinct harmonious tones so light mode never looks plain white
+        val toneA: Int
+        val toneB: Int
+        val stroke: Int
+        if (palette.isDark) {
+            toneA = ColorUtils.blendARGB(palette.surfaceElevated, palette.primary, 0.34f)
+            toneB = ColorUtils.blendARGB(palette.surface, palette.secondary, 0.22f)
+            stroke = ColorUtils.setAlphaComponent(palette.secondary, 110)
+        } else {
+            toneA = ColorUtils.blendARGB(palette.primaryContainer, palette.primary, 0.30f)
+            toneB = ColorUtils.blendARGB(Color.parseColor("#E2E8F0"), palette.secondary, 0.28f)
+            stroke = ColorUtils.setAlphaComponent(palette.primary, 95)
+        }
+
+        val radiusPx = (if (palette.isFluid) 24f else 20f) * d
+        val gradient = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(toneA, toneB)
+        ).apply {
+            cornerRadius = radiusPx
+            setStroke((1.2f * d).toInt().coerceAtLeast(1), stroke)
+        }
+        view.background = gradient
+        view.setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+        view.elevation = if (palette.isFluid) 0f else 3f * d
     }
 
     fun applyCardSurface(

@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -27,9 +28,11 @@ import android.util.Rational
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.PixelCopy
+import android.view.Surface
 import android.view.View
+import android.widget.GridLayout
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -48,10 +51,10 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
-import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.text.CueGroup
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import com.sauravultra.ultramx.R
 import com.sauravultra.ultramx.UltraMxApp
@@ -85,6 +88,9 @@ class PlayerActivity : AppCompatActivity() {
     private var forceStartOver: Boolean = false
 
     private var currentFilter = VideoFilterConfig()
+    private var useGlShader = false
+    private var glSurfaceReady: Surface? = null
+
     private var currentAspect = AspectMode.FIT
     private var currentZoom = 1.0f
     private var panX = 0.0f
@@ -132,7 +138,10 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private val hideControlsRunnable = Runnable {
-        if (isControlsVisible && !isUserSeeking && b.filterStudioSheet.visibility != View.VISIBLE) {
+        if (isControlsVisible && !isUserSeeking &&
+            b.filterStudioSheet.visibility != View.VISIBLE &&
+            b.playerToolsSheet.visibility != View.VISIBLE
+        ) {
             setControlsVisible(false)
         }
     }
@@ -155,26 +164,20 @@ class PlayerActivity : AppCompatActivity() {
                     b.tvTotalTime.text = MediaScanner.formatDuration(dur)
                 }
 
-                // A-B Repeat Loop Check
                 if (abPointAMs >= 0L && abPointBMs > abPointAMs && pos >= abPointBMs) {
                     p.seekTo(abPointAMs)
                 }
 
-                // Sleep Timer Check
                 if (sleepTimerEndMs > 0L) {
                     val rem = sleepTimerEndMs - System.currentTimeMillis()
                     if (rem <= 0L) {
                         sleepTimerEndMs = 0L
                         p.pause()
-                        b.chipSleepTimer.text = "Sleep"
                         Toast.makeText(this@PlayerActivity, "Sleep timer paused playback", Toast.LENGTH_SHORT).show()
-                    } else {
-                        val mins = ((rem + 59_999L) / 60_000L).toInt()
-                        b.chipSleepTimer.text = "${mins}m"
                     }
                 }
             }
-            handler.postDelayed(this, 300L)
+            handler.postDelayed(this, 500L)
         }
     }
 
@@ -187,6 +190,7 @@ class PlayerActivity : AppCompatActivity() {
                     videoSize.height,
                     videoSize.pixelWidthHeightRatio
                 )
+                applyAspectAndZoom()
                 updatePipParams()
             }
         }
@@ -198,7 +202,6 @@ class PlayerActivity : AppCompatActivity() {
             if (playbackState == Player.STATE_ENDED) {
                 if (sleepAtVideoEnd) {
                     sleepAtVideoEnd = false
-                    b.chipSleepTimer.text = "Sleep"
                     return
                 }
                 if (!isLoopSingle && prefs.autoPlayNext && playNextVideo(1)) {
@@ -246,6 +249,7 @@ class PlayerActivity : AppCompatActivity() {
         palette = ThemeEngine.resolvePalette(this, prefs)
         isBackgroundPlayEnabled = prefs.backgroundPlay
         currentFilter = prefs.defaultFilterConfig
+        useGlShader = !currentFilter.isDefault()
 
         enterImmersiveMode()
         readIntent(intent)
@@ -270,10 +274,10 @@ class PlayerActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (b.filterStudioSheet.visibility == View.VISIBLE) {
-                    b.filterStudioSheet.visibility = View.GONE
-                } else {
-                    finish()
+                when {
+                    b.filterStudioSheet.visibility == View.VISIBLE -> b.filterStudioSheet.visibility = View.GONE
+                    b.playerToolsSheet.visibility == View.VISIBLE -> b.playerToolsSheet.visibility = View.GONE
+                    else -> finish()
                 }
             }
         })
@@ -309,10 +313,75 @@ class PlayerActivity : AppCompatActivity() {
         b.glSurfaceView.setFilterConfig(currentFilter)
         b.glSurfaceView.setAspectMode(currentAspect)
         b.glSurfaceView.onSurfaceReady = { surface ->
-            PlayerHolder.attachSurface(surface)
+            glSurfaceReady = surface
+            if (useGlShader) {
+                PlayerHolder.attachSurface(surface)
+            }
         }
         b.glSurfaceView.onSurfaceDestroyedCallback = {
-            PlayerHolder.clearSurface()
+            glSurfaceReady = null
+            if (useGlShader) {
+                PlayerHolder.clearSurface()
+            }
+        }
+        syncRenderSurfaceMode()
+    }
+
+    private fun syncRenderSurfaceMode() {
+        val shouldUseGl = !currentFilter.isDefault()
+        useGlShader = shouldUseGl
+        if (shouldUseGl) {
+            b.aspectFrame.visibility = View.GONE
+            b.glSurfaceView.visibility = View.VISIBLE
+            b.glSurfaceView.onResume()
+            glSurfaceReady?.let { PlayerHolder.attachSurface(it) }
+        } else {
+            b.glSurfaceView.visibility = View.GONE
+            b.aspectFrame.visibility = View.VISIBLE
+            PlayerHolder.attachSurfaceView(b.directSurfaceView)
+        }
+        applyAspectAndZoom()
+    }
+
+    private fun applyAspectAndZoom() {
+        if (useGlShader) {
+            b.glSurfaceView.setAspectMode(currentAspect)
+            b.glSurfaceView.setZoomAndPan(currentZoom, panX, panY)
+        } else {
+            val videoAspect = if (currentVideoSize.height > 0) {
+                (currentVideoSize.width * currentVideoSize.pixelWidthHeightRatio) / currentVideoSize.height.toFloat()
+            } else 16f / 9f
+
+            when (currentAspect) {
+                AspectMode.FIT -> {
+                    b.aspectFrame.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    b.aspectFrame.setAspectRatio(videoAspect)
+                }
+                AspectMode.FILL -> {
+                    b.aspectFrame.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    b.aspectFrame.setAspectRatio(videoAspect)
+                }
+                AspectMode.STRETCH -> {
+                    b.aspectFrame.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
+                    b.aspectFrame.setAspectRatio(videoAspect)
+                }
+                AspectMode.RATIO_16_9 -> {
+                    b.aspectFrame.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
+                    b.aspectFrame.setAspectRatio(16f / 9f)
+                }
+                AspectMode.RATIO_4_3 -> {
+                    b.aspectFrame.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
+                    b.aspectFrame.setAspectRatio(4f / 3f)
+                }
+                AspectMode.ORIGINAL -> {
+                    b.aspectFrame.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    b.aspectFrame.setAspectRatio(videoAspect)
+                }
+            }
+            b.aspectFrame.scaleX = currentZoom
+            b.aspectFrame.scaleY = currentZoom
+            b.aspectFrame.translationX = panX * b.aspectFrame.width * 0.5f
+            b.aspectFrame.translationY = -panY * b.aspectFrame.height * 0.5f
         }
     }
 
@@ -326,6 +395,8 @@ class PlayerActivity : AppCompatActivity() {
         exoPlayer = p
         p.addListener(playerListener)
         b.btnDecoder.text = PlayerHolder.decoderMode.badge
+
+        syncRenderSurfaceMode()
 
         if (!sameVideo) {
             loadCurrentMedia()
@@ -345,7 +416,6 @@ class PlayerActivity : AppCompatActivity() {
         extraSubtitleUris.clear()
         abPointAMs = -1L
         abPointBMs = -1L
-        b.chipAbRepeat.text = "A-B"
 
         val startPos = if (!forceStartOver && prefs.autoResume) {
             prefs.getSavedPosition(videoUriString)
@@ -417,110 +487,20 @@ class PlayerActivity : AppCompatActivity() {
             val newP = PlayerHolder.rebuildPlayer(applicationContext, nextMode)
             exoPlayer = newP
             newP.addListener(playerListener)
-            b.glSurfaceView.requestRender()
+            syncRenderSurfaceMode()
             b.btnDecoder.text = nextMode.badge
             showCenterOsd(nextMode.badge, nextMode.title)
             scheduleHideControls()
         }
 
         b.btnFilters.setOnClickListener { toggleFilterStudio() }
-        b.chipFilterStudio.setOnClickListener { toggleFilterStudio() }
-
         b.btnAudio.setOnClickListener { showAudioAndEqDialog() }
         b.btnSubtitles.setOnClickListener { showSubtitleDialog() }
         b.btnPip.setOnClickListener { enterPipMode() }
 
-        b.btnMoreTools.setOnClickListener { anchor ->
-            val popup = PopupMenu(this, anchor)
-            popup.menu.add(0, 1, 0, if (isLoopSingle) "Loop Single: ON" else "Loop Single: OFF")
-            popup.menu.add(0, 2, 1, "Video Filter & Saturation Studio")
-            popup.menu.add(0, 3, 2, "Video & Codec Info")
-            popup.setOnMenuItemClickListener { item ->
-                when (item.itemId) {
-                    1 -> {
-                        isLoopSingle = !isLoopSingle
-                        exoPlayer?.repeatMode = if (isLoopSingle) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
-                        Toast.makeText(this, if (isLoopSingle) "Looping current video" else "Loop disabled", Toast.LENGTH_SHORT).show()
-                    }
-                    2 -> toggleFilterStudio()
-                    3 -> showMediaInfoDialog()
-                }
-                true
-            }
-            popup.show()
-        }
-
-        b.chipLock.setOnClickListener { setLockedState(true) }
+        b.btnPlayerTools.setOnClickListener { toggleToolsSheet() }
+        b.btnCloseTools.setOnClickListener { b.playerToolsSheet.visibility = View.GONE }
         b.btnUnlockCorner.setOnClickListener { setLockedState(false) }
-
-        b.chipAspect.setOnClickListener {
-            val modes = AspectMode.entries
-            currentAspect = modes[(currentAspect.ordinal + 1) % modes.size]
-            currentZoom = 1.0f
-            panX = 0f
-            panY = 0f
-            b.glSurfaceView.setAspectMode(currentAspect)
-            b.glSurfaceView.setZoomAndPan(currentZoom, panX, panY)
-            b.chipAspect.text = currentAspect.label
-            showCenterOsd("Aspect: ${currentAspect.label}", "100% Scale")
-            scheduleHideControls()
-        }
-
-        b.chipRotate.setOnClickListener {
-            val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-            requestedOrientation = if (isLand) {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            }
-            scheduleHideControls()
-        }
-
-        b.chipSpeed.setOnClickListener { showSpeedDialog() }
-        b.chipScreenshot.setOnClickListener { captureScreenshot() }
-
-        b.chipAbRepeat.setOnClickListener {
-            val pos = exoPlayer?.currentPosition ?: 0L
-            when {
-                abPointAMs < 0L -> {
-                    abPointAMs = pos
-                    abPointBMs = -1L
-                    b.chipAbRepeat.text = "A: ${MediaScanner.formatDuration(pos)}"
-                    showCenterOsd("Loop A Set", MediaScanner.formatDuration(pos))
-                }
-                abPointBMs < 0L -> {
-                    if (pos > abPointAMs + 500L) {
-                        abPointBMs = pos
-                        b.chipAbRepeat.text = "A↔B"
-                        showCenterOsd("A-B Loop Active", "${MediaScanner.formatDuration(abPointAMs)} – ${MediaScanner.formatDuration(abPointBMs)}")
-                    } else {
-                        Toast.makeText(this, "Point B must be after Point A", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                else -> {
-                    abPointAMs = -1L
-                    abPointBMs = -1L
-                    b.chipAbRepeat.text = "A-B"
-                    showCenterOsd("A-B Cleared", "")
-                }
-            }
-            scheduleHideControls()
-        }
-
-        b.chipBackground.setOnClickListener {
-            isBackgroundPlayEnabled = !isBackgroundPlayEnabled
-            prefs.backgroundPlay = isBackgroundPlayEnabled
-            updateChipHighlight(b.chipBackground, isBackgroundPlayEnabled)
-            Toast.makeText(
-                this,
-                if (isBackgroundPlayEnabled) "Background Audio Play ON" else "Background Audio Play OFF",
-                Toast.LENGTH_SHORT
-            ).show()
-            scheduleHideControls()
-        }
-        updateChipHighlight(b.chipBackground, isBackgroundPlayEnabled)
-
-        b.chipSleepTimer.setOnClickListener { showSleepTimerDialog() }
 
         b.seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
@@ -546,6 +526,141 @@ class PlayerActivity : AppCompatActivity() {
         })
     }
 
+    private fun toggleToolsSheet() {
+        val show = b.playerToolsSheet.visibility != View.VISIBLE
+        if (show) {
+            b.filterStudioSheet.visibility = View.GONE
+            setControlsVisible(false)
+            rebuildToolsGrid()
+            b.playerToolsSheet.visibility = View.VISIBLE
+        } else {
+            b.playerToolsSheet.visibility = View.GONE
+        }
+    }
+
+    private fun rebuildToolsGrid() {
+        b.toolsGrid.removeAllViews()
+        val d = resources.displayMetrics.density
+
+        val abLabel = when {
+            abPointAMs >= 0L && abPointBMs > abPointAMs -> "A↔B Active"
+            abPointAMs >= 0L -> "Set B (${MediaScanner.formatDuration(abPointAMs)})"
+            else -> "A-B Loop"
+        }
+        val sleepLabel = when {
+            sleepAtVideoEnd -> "Sleep: End"
+            sleepTimerEndMs > 0L -> "Sleep: ${((sleepTimerEndMs - System.currentTimeMillis() + 59999L) / 60000L).coerceAtLeast(1)}m"
+            else -> "Sleep Timer"
+        }
+
+        val actions = listOf(
+            ToolItem("Lock Screen", false) {
+                b.playerToolsSheet.visibility = View.GONE
+                setLockedState(true)
+            },
+            ToolItem("Fit: ${currentAspect.label}", false) {
+                val modes = AspectMode.entries
+                currentAspect = modes[(currentAspect.ordinal + 1) % modes.size]
+                currentZoom = 1.0f
+                panX = 0f
+                panY = 0f
+                applyAspectAndZoom()
+                showCenterOsd("Aspect: ${currentAspect.label}", "100% Scale")
+                rebuildToolsGrid()
+            },
+            ToolItem("Rotate", false) {
+                val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                requestedOrientation = if (isLand) {
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                } else {
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                }
+            },
+            ToolItem("Speed: ${normalSpeed}x", normalSpeed != 1.0f) {
+                b.playerToolsSheet.visibility = View.GONE
+                showSpeedDialog()
+            },
+            ToolItem("Filters & Sat", !currentFilter.isDefault()) {
+                b.playerToolsSheet.visibility = View.GONE
+                toggleFilterStudio()
+            },
+            ToolItem("Screenshot", false) {
+                b.playerToolsSheet.visibility = View.GONE
+                captureScreenshot()
+            },
+            ToolItem(abLabel, abPointAMs >= 0L) {
+                handleAbRepeatTap()
+                rebuildToolsGrid()
+            },
+            ToolItem(if (isBackgroundPlayEnabled) "BG Play: ON" else "BG Play: OFF", isBackgroundPlayEnabled) {
+                isBackgroundPlayEnabled = !isBackgroundPlayEnabled
+                prefs.backgroundPlay = isBackgroundPlayEnabled
+                rebuildToolsGrid()
+            },
+            ToolItem(sleepLabel, sleepTimerEndMs > 0L || sleepAtVideoEnd) {
+                b.playerToolsSheet.visibility = View.GONE
+                showSleepTimerDialog()
+            },
+            ToolItem(if (isLoopSingle) "Loop One: ON" else "Loop One: OFF", isLoopSingle) {
+                isLoopSingle = !isLoopSingle
+                exoPlayer?.repeatMode = if (isLoopSingle) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+                rebuildToolsGrid()
+            },
+            ToolItem("Subtitles", false) {
+                b.playerToolsSheet.visibility = View.GONE
+                showSubtitleDialog()
+            },
+            ToolItem("Media Info", false) {
+                b.playerToolsSheet.visibility = View.GONE
+                showMediaInfoDialog()
+            }
+        )
+
+        actions.forEach { item ->
+            val btn = TextView(this).apply {
+                text = item.label
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                setPadding((8 * d).toInt(), (12 * d).toInt(), (8 * d).toInt(), (12 * d).toInt())
+                layoutParams = GridLayout.LayoutParams().apply {
+                    width = 0
+                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                    setMargins((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
+                }
+                val fill = if (item.active) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 24)
+                val stroke = if (item.active) Color.WHITE else ColorUtils.setAlphaComponent(Color.WHITE, 45)
+                ThemeEngine.applyPillSurface(this, fill, stroke, 16f, palette.primary)
+                setOnClickListener { item.onClick() }
+            }
+            b.toolsGrid.addView(btn)
+        }
+    }
+
+    private fun handleAbRepeatTap() {
+        val pos = exoPlayer?.currentPosition ?: 0L
+        when {
+            abPointAMs < 0L -> {
+                abPointAMs = pos
+                abPointBMs = -1L
+                showCenterOsd("Loop A Set", MediaScanner.formatDuration(pos))
+            }
+            abPointBMs < 0L -> {
+                if (pos > abPointAMs + 500L) {
+                    abPointBMs = pos
+                    showCenterOsd("A-B Loop Active", "${MediaScanner.formatDuration(abPointAMs)} – ${MediaScanner.formatDuration(abPointBMs)}")
+                } else {
+                    Toast.makeText(this, "Point B must be after Point A", Toast.LENGTH_SHORT).show()
+                }
+            }
+            else -> {
+                abPointAMs = -1L
+                abPointBMs = -1L
+                showCenterOsd("A-B Cleared", "")
+            }
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     private fun setupGestures() {
         gestureHelper = GestureOverlayHelper(
@@ -559,6 +674,10 @@ class PlayerActivity : AppCompatActivity() {
                 override fun onSingleTap() {
                     if (b.filterStudioSheet.visibility == View.VISIBLE) {
                         b.filterStudioSheet.visibility = View.GONE
+                        return
+                    }
+                    if (b.playerToolsSheet.visibility == View.VISIBLE) {
+                        b.playerToolsSheet.visibility = View.GONE
                         return
                     }
                     if (isLocked) {
@@ -665,7 +784,7 @@ class PlayerActivity : AppCompatActivity() {
 
                 override fun onPinchZoom(scaleFactor: Float) {
                     currentZoom = (currentZoom * scaleFactor).coerceIn(0.5f, 4.0f)
-                    b.glSurfaceView.setZoomAndPan(currentZoom, panX, panY)
+                    applyAspectAndZoom()
                     showCenterOsd("Zoom ${(currentZoom * 100).roundToInt()}%", currentAspect.label)
                 }
 
@@ -673,7 +792,7 @@ class PlayerActivity : AppCompatActivity() {
                     if (currentZoom > 1.02f) {
                         panX = (panX + dxNorm).coerceIn(-1.2f, 1.2f)
                         panY = (panY + dyNorm).coerceIn(-1.2f, 1.2f)
-                        b.glSurfaceView.setZoomAndPan(currentZoom, panX, panY)
+                        applyAspectAndZoom()
                     }
                 }
 
@@ -696,6 +815,7 @@ class PlayerActivity : AppCompatActivity() {
         b.btnResetFilters.setOnClickListener {
             currentFilter = VideoFilterConfig()
             b.glSurfaceView.setFilterConfig(currentFilter)
+            syncRenderSurfaceMode()
             rebuildFilterSliders()
         }
 
@@ -720,8 +840,19 @@ class PlayerActivity : AppCompatActivity() {
         val show = b.filterStudioSheet.visibility != View.VISIBLE
         b.filterStudioSheet.visibility = if (show) View.VISIBLE else View.GONE
         if (show) {
+            b.playerToolsSheet.visibility = View.GONE
             setControlsVisible(false)
             rebuildFilterSliders()
+        }
+    }
+
+    private fun updateFilter(newConfig: VideoFilterConfig) {
+        val wasGl = useGlShader
+        currentFilter = newConfig
+        b.glSurfaceView.setFilterConfig(currentFilter)
+        val needGl = !currentFilter.isDefault()
+        if (wasGl != needGl) {
+            syncRenderSurfaceMode()
         }
     }
 
@@ -747,8 +878,7 @@ class PlayerActivity : AppCompatActivity() {
                     palette.primary
                 )
                 setOnClickListener {
-                    currentFilter = preset.config
-                    b.glSurfaceView.setFilterConfig(currentFilter)
+                    updateFilter(preset.config)
                     rebuildFilterSliders()
                 }
             }
@@ -760,40 +890,31 @@ class PlayerActivity : AppCompatActivity() {
         b.filterSlidersContainer.removeAllViews()
 
         addFilterSlider("Saturation", 0, 200, (currentFilter.saturation * 100).roundToInt(), { "${it}%" }) {
-            currentFilter = currentFilter.copy(saturation = it / 100f)
-            b.glSurfaceView.setFilterConfig(currentFilter)
+            updateFilter(currentFilter.copy(saturation = it / 100f))
         }
         addFilterSlider("Brightness", -50, 50, (currentFilter.brightness * 100).roundToInt(), { if (it > 0) "+${it}%" else "${it}%" }) {
-            currentFilter = currentFilter.copy(brightness = it / 100f)
-            b.glSurfaceView.setFilterConfig(currentFilter)
+            updateFilter(currentFilter.copy(brightness = it / 100f))
         }
         addFilterSlider("Contrast", 50, 150, (currentFilter.contrast * 100).roundToInt(), { "${it}%" }) {
-            currentFilter = currentFilter.copy(contrast = it / 100f)
-            b.glSurfaceView.setFilterConfig(currentFilter)
+            updateFilter(currentFilter.copy(contrast = it / 100f))
         }
         addFilterSlider("Vibrance", -50, 100, (currentFilter.vibrance * 100).roundToInt(), { if (it > 0) "+${it}%" else "${it}%" }) {
-            currentFilter = currentFilter.copy(vibrance = it / 100f)
-            b.glSurfaceView.setFilterConfig(currentFilter)
+            updateFilter(currentFilter.copy(vibrance = it / 100f))
         }
         addFilterSlider("Warmth", -100, 100, (currentFilter.warmth * 100).roundToInt(), { if (it > 0) "+$it" else "$it" }) {
-            currentFilter = currentFilter.copy(warmth = it / 100f)
-            b.glSurfaceView.setFilterConfig(currentFilter)
+            updateFilter(currentFilter.copy(warmth = it / 100f))
         }
         addFilterSlider("Tint", -100, 100, (currentFilter.tint * 100).roundToInt(), { if (it > 0) "+$it" else "$it" }) {
-            currentFilter = currentFilter.copy(tint = it / 100f)
-            b.glSurfaceView.setFilterConfig(currentFilter)
+            updateFilter(currentFilter.copy(tint = it / 100f))
         }
         addFilterSlider("Gamma", 50, 180, (currentFilter.gamma * 100).roundToInt(), { String.format(Locale.US, "%.2f", it / 100f) }) {
-            currentFilter = currentFilter.copy(gamma = it / 100f)
-            b.glSurfaceView.setFilterConfig(currentFilter)
+            updateFilter(currentFilter.copy(gamma = it / 100f))
         }
         addFilterSlider("Sharpness", 0, 100, (currentFilter.sharpness * 100).roundToInt(), { "${it}%" }) {
-            currentFilter = currentFilter.copy(sharpness = it / 100f)
-            b.glSurfaceView.setFilterConfig(currentFilter)
+            updateFilter(currentFilter.copy(sharpness = it / 100f))
         }
         addFilterSlider("Vignette", 0, 100, (currentFilter.vignette * 100).roundToInt(), { "${it}%" }) {
-            currentFilter = currentFilter.copy(vignette = it / 100f)
-            b.glSurfaceView.setFilterConfig(currentFilter)
+            updateFilter(currentFilter.copy(vignette = it / 100f))
         }
     }
 
@@ -827,6 +948,8 @@ class PlayerActivity : AppCompatActivity() {
         val seek = SeekBar(this).apply {
             max = maxVal - minVal
             progress = (initialVal - minVal).coerceIn(0, max)
+            progressTintList = ColorStateList.valueOf(palette.primary)
+            thumbTintList = ColorStateList.valueOf(palette.secondary)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
@@ -848,9 +971,9 @@ class PlayerActivity : AppCompatActivity() {
         val glassFill = if (palette.isFluid) {
             ColorUtils.setAlphaComponent(Color.parseColor("#111827"), 190)
         } else {
-            ColorUtils.setAlphaComponent(Color.parseColor("#18181B"), 215)
+            ColorUtils.setAlphaComponent(Color.parseColor("#18181B"), 220)
         }
-        val stroke = if (palette.isFluid) Color.parseColor("#44FFFFFF") else Color.parseColor("#22FFFFFF")
+        val stroke = if (palette.isFluid) Color.parseColor("#44FFFFFF") else Color.parseColor("#24FFFFFF")
         val radius = if (palette.isFluid) 24f else 14f
 
         ThemeEngine.applyPillSurface(b.playerTopBar, glassFill, stroke, radius)
@@ -859,27 +982,17 @@ class PlayerActivity : AppCompatActivity() {
         ThemeEngine.applyPillSurface(b.osdCenterCard, glassFill, stroke, 20f)
         ThemeEngine.applyPillSurface(b.pill2xSpeed, palette.primary, Color.WHITE, 999f)
         ThemeEngine.applyPillSurface(b.btnUnlockCorner, glassFill, stroke, 999f)
-        ThemeEngine.applyPillSurface(b.btnPlayPause, ColorUtils.setAlphaComponent(palette.primary, 220), Color.WHITE, 999f)
-        ThemeEngine.applyPillSurface(b.btnDecoder, ColorUtils.setAlphaComponent(palette.primary, 180), Color.WHITE, 999f)
-        ThemeEngine.applyPillSurface(b.filterStudioSheet, ColorUtils.setAlphaComponent(Color.parseColor("#0B1120"), 235), stroke, 22f)
-        ThemeEngine.applyPillSurface(b.btnCompareOriginal, ColorUtils.setAlphaComponent(palette.primary, 180), Color.WHITE, 999f)
+        ThemeEngine.applyPillSurface(b.btnPlayPause, ColorUtils.setAlphaComponent(palette.primary, 225), Color.WHITE, 999f)
+        ThemeEngine.applyPillSurface(b.btnDecoder, ColorUtils.setAlphaComponent(palette.primary, 195), Color.WHITE, 999f)
+        ThemeEngine.applyPillSurface(b.btnPlayerTools, ColorUtils.setAlphaComponent(palette.primary, 205), Color.WHITE, 999f)
+        ThemeEngine.applyPillSurface(b.playerToolsSheet, ColorUtils.setAlphaComponent(Color.parseColor("#0B1120"), 238), stroke, 22f)
+        ThemeEngine.applyPillSurface(b.filterStudioSheet, ColorUtils.setAlphaComponent(Color.parseColor("#0B1120"), 238), stroke, 22f)
+        ThemeEngine.applyPillSurface(b.btnCompareOriginal, ColorUtils.setAlphaComponent(palette.primary, 190), Color.WHITE, 999f)
         ThemeEngine.applyPillSurface(b.btnResetFilters, ColorUtils.setAlphaComponent(Color.WHITE, 30), stroke, 999f)
         b.btnSaveDefaultFilter.setBackgroundColor(palette.primary)
 
-        listOf(
-            b.chipLock, b.chipAspect, b.chipRotate, b.chipSpeed, b.chipFilterStudio,
-            b.chipScreenshot, b.chipAbRepeat, b.chipSleepTimer
-        ).forEach { chip ->
-            ThemeEngine.applyPillSurface(chip, glassFill, stroke, 999f, palette.primary)
-            ThemeEngine.attachSpringTouch(chip, palette.isFluid)
-        }
-        updateChipHighlight(b.chipBackground, isBackgroundPlayEnabled)
-    }
-
-    private fun updateChipHighlight(chip: TextView, active: Boolean) {
-        val fill = if (active) palette.primary else ColorUtils.setAlphaComponent(Color.parseColor("#111827"), 190)
-        val stroke = if (active) Color.WHITE else Color.parseColor("#38FFFFFF")
-        ThemeEngine.applyPillSurface(chip, fill, stroke, 999f, palette.primary)
+        b.seekBar.progressTintList = ColorStateList.valueOf(palette.primary)
+        b.seekBar.thumbTintList = ColorStateList.valueOf(palette.secondary)
     }
 
     private fun showAudioAndEqDialog() {
@@ -890,14 +1003,12 @@ class PlayerActivity : AppCompatActivity() {
             setPadding((20 * d).toInt(), (12 * d).toInt(), (20 * d).toInt(), (8 * d).toInt())
         }
 
-        // Audio tracks
         val audioGroups = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
-        val trackTitle = TextView(this).apply {
+        container.addView(TextView(this).apply {
             text = "Audio Tracks"
             textSize = 14f
             setPadding(0, 0, 0, (6 * d).toInt())
-        }
-        container.addView(trackTitle)
+        })
 
         if (audioGroups.isEmpty()) {
             container.addView(TextView(this).apply { text = "Default Audio Track"; textSize = 12f })
@@ -907,7 +1018,7 @@ class PlayerActivity : AppCompatActivity() {
                     val fmt = group.getTrackFormat(tIdx)
                     val label = fmt.label ?: fmt.language?.uppercase(Locale.US) ?: "Track ${gIdx + 1}"
                     val selected = group.isTrackSelected(tIdx)
-                    val btn = TextView(this).apply {
+                    container.addView(TextView(this).apply {
                         text = if (selected) "✓ $label" else label
                         textSize = 13f
                         setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
@@ -917,23 +1028,20 @@ class PlayerActivity : AppCompatActivity() {
                                 .build()
                             Toast.makeText(this@PlayerActivity, "Audio: $label", Toast.LENGTH_SHORT).show()
                         }
-                    }
-                    container.addView(btn)
+                    })
                 }
             }
         }
 
-        // EQ Presets
-        val eqTitle = TextView(this).apply {
+        container.addView(TextView(this).apply {
             text = "\nEqualizer Preset"
             textSize = 14f
             setPadding(0, (8 * d).toInt(), 0, (6 * d).toInt())
-        }
-        container.addView(eqTitle)
+        })
 
         val eqRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         PlayerHolder.eqPresetNames.forEachIndexed { idx, name ->
-            val btn = TextView(this).apply {
+            eqRow.addView(TextView(this).apply {
                 text = name
                 textSize = 11f
                 setPadding((8 * d).toInt(), (6 * d).toInt(), (8 * d).toInt(), (6 * d).toInt())
@@ -941,12 +1049,10 @@ class PlayerActivity : AppCompatActivity() {
                     PlayerHolder.applyEqPreset(idx)
                     Toast.makeText(this@PlayerActivity, "EQ: $name", Toast.LENGTH_SHORT).show()
                 }
-            }
-            eqRow.addView(btn)
+            })
         }
         container.addView(eqRow)
 
-        // Volume Boost 0..100% (100%..200%)
         val boostLabel = TextView(this).apply {
             text = "\nSoftware Volume Boost: ${100 + prefs.loudnessBoostPercent}%"
             textSize = 14f
@@ -982,7 +1088,7 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         val textGroups = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
-        val offBtn = TextView(this).apply {
+        container.addView(TextView(this).apply {
             text = "Disable Subtitles"
             textSize = 13f
             setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt())
@@ -993,15 +1099,14 @@ class PlayerActivity : AppCompatActivity() {
                 b.subtitleView.setCues(emptyList())
                 Toast.makeText(this@PlayerActivity, "Subtitles Off", Toast.LENGTH_SHORT).show()
             }
-        }
-        container.addView(offBtn)
+        })
 
         textGroups.forEachIndexed { gIdx, group ->
             for (tIdx in 0 until group.length) {
                 val fmt = group.getTrackFormat(tIdx)
                 val label = fmt.label ?: fmt.language?.uppercase(Locale.US) ?: "Subtitle ${gIdx + 1}"
                 val selected = group.isTrackSelected(tIdx)
-                val tv = TextView(this).apply {
+                container.addView(TextView(this).apply {
                     text = if (selected) "✓ $label" else label
                     textSize = 13f
                     setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt())
@@ -1012,8 +1117,7 @@ class PlayerActivity : AppCompatActivity() {
                             .build()
                         Toast.makeText(this@PlayerActivity, "Subtitle: $label", Toast.LENGTH_SHORT).show()
                     }
-                }
-                container.addView(tv)
+                })
             }
         }
 
@@ -1095,7 +1199,6 @@ class PlayerActivity : AppCompatActivity() {
             .setItems(labels) { _, which ->
                 normalSpeed = speeds[which]
                 exoPlayer?.playbackParameters = PlaybackParameters(normalSpeed)
-                b.chipSpeed.text = "${normalSpeed}x"
                 showCenterOsd("Speed ${normalSpeed}x", "")
             }
             .show()
@@ -1110,19 +1213,16 @@ class PlayerActivity : AppCompatActivity() {
                     0 -> {
                         sleepTimerEndMs = 0L
                         sleepAtVideoEnd = false
-                        b.chipSleepTimer.text = "Sleep"
                     }
                     in 1..4 -> {
                         val mins = listOf(15, 30, 45, 60)[which - 1]
                         sleepAtVideoEnd = false
                         sleepTimerEndMs = System.currentTimeMillis() + mins * 60_000L
-                        b.chipSleepTimer.text = "${mins}m"
                         Toast.makeText(this, "Sleep timer set for $mins min", Toast.LENGTH_SHORT).show()
                     }
                     5 -> {
                         sleepTimerEndMs = 0L
                         sleepAtVideoEnd = true
-                        b.chipSleepTimer.text = "End"
                         Toast.makeText(this, "Will pause at end of video", Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -1137,11 +1237,12 @@ class PlayerActivity : AppCompatActivity() {
         val info = """
             Title: $videoTitle
             Decoder: ${PlayerHolder.decoderMode.title}
+            Pipeline: ${if (useGlShader) "GPU Filter Shader" else "Zero-Copy Hardware Surface"}
             Resolution: ${currentVideoSize.width} × ${currentVideoSize.height}
             Video Codec: ${vFmt?.codecs ?: vFmt?.sampleMimeType ?: "Unknown"}
             Frame Rate: ${if ((vFmt?.frameRate ?: -1f) > 0f) String.format(Locale.US, "%.2f fps", vFmt!!.frameRate) else "Auto"}
             Audio Codec: ${aFmt?.codecs ?: aFmt?.sampleMimeType ?: "Unknown"}
-            Audio Sample Rate: ${if ((aFmt?.sampleRate ?: -1) > 0) "${aFmt!!.sampleRate} Hz" else "Auto"}
+            Audio Channels: ${if ((aFmt?.channelCount ?: -1) > 0) "${aFmt!!.channelCount} ch" else "Auto"}
             Source: ${videoPath.ifBlank { videoUriString }}
         """.trimIndent()
 
@@ -1153,20 +1254,44 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun captureScreenshot() {
-        b.glSurfaceView.captureFrame { bmp ->
-            if (bmp == null) {
-                Toast.makeText(this, "Could not capture frame", Toast.LENGTH_SHORT).show()
-                return@captureFrame
+        if (useGlShader) {
+            b.glSurfaceView.captureFrame { bmp -> saveCapturedBitmap(bmp) }
+        } else {
+            val w = b.directSurfaceView.width
+            val h = b.directSurfaceView.height
+            if (w <= 0 || h <= 0) {
+                Toast.makeText(this, "Video surface not ready", Toast.LENGTH_SHORT).show()
+                return
             }
-            lifecycleScope.launch(Dispatchers.IO) {
-                val saved = saveBitmapToPictures(bmp)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(
-                        this@PlayerActivity,
-                        if (saved) "Screenshot saved to Pictures/UltraMx Player" else "Failed to save screenshot",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            PixelCopy.request(
+                b.directSurfaceView,
+                bmp,
+                { result ->
+                    if (result == PixelCopy.SUCCESS) {
+                        saveCapturedBitmap(bmp)
+                    } else {
+                        Toast.makeText(this, "Could not capture frame", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                handler
+            )
+        }
+    }
+
+    private fun saveCapturedBitmap(bmp: Bitmap?) {
+        if (bmp == null) {
+            Toast.makeText(this, "Could not capture frame", Toast.LENGTH_SHORT).show()
+            return
+        }
+        lifecycleScope.launch(Dispatchers.IO) {
+            val saved = saveBitmapToPictures(bmp)
+            withContext(Dispatchers.Main) {
+                Toast.makeText(
+                    this@PlayerActivity,
+                    if (saved) "Screenshot saved to Pictures/UltraMx Player" else "Failed to save screenshot",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
@@ -1227,6 +1352,7 @@ class PlayerActivity : AppCompatActivity() {
         if (locked) {
             b.controlsOverlay.visibility = View.GONE
             b.filterStudioSheet.visibility = View.GONE
+            b.playerToolsSheet.visibility = View.GONE
             b.btnUnlockCorner.visibility = View.VISIBLE
             handler.removeCallbacks(hideControlsRunnable)
         } else {
@@ -1271,6 +1397,7 @@ class PlayerActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             setControlsVisible(false)
             b.filterStudioSheet.visibility = View.GONE
+            b.playerToolsSheet.visibility = View.GONE
             enterPictureInPictureMode(buildPipParams())
         } else {
             Toast.makeText(this, "PiP requires Android 8.0+", Toast.LENGTH_SHORT).show()
@@ -1326,6 +1453,7 @@ class PlayerActivity : AppCompatActivity() {
         if (isInPictureInPictureMode) {
             b.controlsOverlay.visibility = View.GONE
             b.filterStudioSheet.visibility = View.GONE
+            b.playerToolsSheet.visibility = View.GONE
             b.btnUnlockCorner.visibility = View.GONE
         } else {
             setControlsVisible(true)
@@ -1342,7 +1470,7 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        b.glSurfaceView.onResume()
+        if (useGlShader) b.glSurfaceView.onResume()
         if (PlayerHolder.isBackgroundServiceActive) {
             stopService(Intent(this, BackgroundAudioService::class.java))
         }
@@ -1362,7 +1490,7 @@ class PlayerActivity : AppCompatActivity() {
             return
         }
 
-        b.glSurfaceView.onPause()
+        if (useGlShader) b.glSurfaceView.onPause()
         if (isBackgroundPlayEnabled && p?.isPlaying == true && !isFinishing) {
             PlayerHolder.clearSurface()
             ContextCompat.startForegroundService(this, Intent(this, BackgroundAudioService::class.java))
@@ -1383,6 +1511,12 @@ class PlayerActivity : AppCompatActivity() {
         }
         super.onDestroy()
     }
+
+    private data class ToolItem(
+        val label: String,
+        val active: Boolean,
+        val onClick: () -> Unit
+    )
 
     companion object {
         const val EXTRA_URI = "extra_uri"

@@ -14,8 +14,8 @@ class PreferencesManager(context: Context) {
 
     var designStyle: DesignStyle
         get() = runCatching {
-            DesignStyle.valueOf(prefs.getString(KEY_DESIGN_STYLE, DesignStyle.COLOROS_17_FLUID.name)!!)
-        }.getOrDefault(DesignStyle.COLOROS_17_FLUID)
+            DesignStyle.valueOf(prefs.getString(KEY_DESIGN_STYLE, DesignStyle.MATERIAL_3.name)!!)
+        }.getOrDefault(DesignStyle.MATERIAL_3)
         set(value) = prefs.edit().putString(KEY_DESIGN_STYLE, value.name).apply()
 
     var themeBrightness: ThemeBrightness
@@ -26,9 +26,17 @@ class PreferencesManager(context: Context) {
 
     var accentPreset: AccentPreset
         get() = runCatching {
-            AccentPreset.valueOf(prefs.getString(KEY_ACCENT_PRESET, AccentPreset.AQUA_GLASS.name)!!)
-        }.getOrDefault(AccentPreset.AQUA_GLASS)
+            AccentPreset.valueOf(prefs.getString(KEY_ACCENT_PRESET, AccentPreset.COBALT_BLUE.name)!!)
+        }.getOrDefault(AccentPreset.COBALT_BLUE)
         set(value) = prefs.edit().putString(KEY_ACCENT_PRESET, value.name).apply()
+
+    var customAccentHex: Int
+        get() = prefs.getInt(KEY_CUSTOM_ACCENT, 0)
+        set(value) = prefs.edit().putInt(KEY_CUSTOM_ACCENT, value).apply()
+
+    var dualToneHeaderEnabled: Boolean
+        get() = prefs.getBoolean(KEY_DUAL_TONE_HEADER, true)
+        set(value) = prefs.edit().putBoolean(KEY_DUAL_TONE_HEADER, value).apply()
 
     var isGridView: Boolean
         get() = prefs.getBoolean(KEY_GRID_VIEW, false)
@@ -203,6 +211,8 @@ class PreferencesManager(context: Context) {
         private const val KEY_DESIGN_STYLE = "design_style"
         private const val KEY_THEME_BRIGHTNESS = "theme_brightness"
         private const val KEY_ACCENT_PRESET = "accent_preset"
+        private const val KEY_CUSTOM_ACCENT = "custom_accent_hex"
+        private const val KEY_DUAL_TONE_HEADER = "dual_tone_header_enabled"
         private const val KEY_GRID_VIEW = "grid_view"
         private const val KEY_SORT_ORDER = "sort_order"
         private const val KEY_DECODER_MODE = "decoder_mode"

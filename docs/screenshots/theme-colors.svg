@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="760" viewBox="0 0 380 760">
+  <rect width="380" height="760" rx="34" fill="#0F131A"/>
+  <text x="20" y="46" font-family="sans-serif" font-size="18" font-weight="700" fill="#F8FAFC">←  UltraMx Studio &amp; Settings</text>
+
+  <!-- Material 3 Multi-Color Card -->
+  <rect x="16" y="68" width="348" height="330" rx="18" fill="#181E28" stroke="#1AFFFFFF"/>
+  <text x="32" y="96" font-family="sans-serif" font-size="15" font-weight="700" fill="#F8FAFC">Multi-Theming Engine</text>
+  <text x="32" y="114" font-family="sans-serif" font-size="11" fill="#94A3B8">Material 3 &amp; ColorOS 17 Fluid • Multi-Color Picker</text>
+
+  <rect x="32" y="128" width="152" height="56" rx="14" fill="#222A38" stroke="#1AFFFFFF"/>
+  <text x="44" y="152" font-family="sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">ColorOS 17 Fluid</text>
+  <text x="44" y="168" font-family="sans-serif" font-size="10" fill="#94A3B8">Glass &amp; spring physics</text>
+
+  <rect x="196" y="128" width="152" height="56" rx="14" fill="#1E3A8A" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="208" y="152" font-family="sans-serif" font-size="13" font-weight="700" fill="#60A5FA">Material 3</text>
+  <text x="208" y="168" font-family="sans-serif" font-size="10" fill="#DBEAFE">Tonal cards &amp; elevation</text>
+
+  <text x="32" y="210" font-family="sans-serif" font-size="12" font-weight="700" fill="#F8FAFC">Multi-Color Theme Picker</text>
+  <circle cx="48" cy="238" r="15" fill="#2563EB" stroke="#FFFFFF" stroke-width="2"/>
+  <text x="48" y="243" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#FFFFFF">✓</text>
+  <circle cx="88" cy="238" r="15" fill="#0EA5E9"/>
+  <circle cx="128" cy="238" r="15" fill="#10B981"/>
+  <circle cx="168" cy="238" r="15" fill="#14B8A6"/>
+  <circle cx="208" cy="238" r="15" fill="#8B5CF6"/>
+  <circle cx="248" cy="238" r="15" fill="#D946EF"/>
+  <circle cx="288" cy="238" r="15" fill="#F43F5E"/>
+  <circle cx="328" cy="238" r="15" fill="#F59E0B"/>
+
+  <rect x="32" y="268" width="316" height="38" rx="19" fill="none" stroke="#2563EB"/>
+  <text x="190" y="291" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#60A5FA">Pick Any Custom Accent Color</text>
+
+  <text x="32" y="338" font-family="sans-serif" font-size="12" fill="#F8FAFC">Dual-Tone Glass Header Card (Home)</text>
+  <rect x="304" y="320" width="44" height="24" rx="12" fill="#2563EB"/>
+  <circle cx="336" cy="332" r="9" fill="#FFFFFF"/>
+
+  <text x="32" y="376" font-family="sans-serif" font-size="11" fill="#94A3B8">Surface: System • Light • Dark • AMOLED Black</text>
+
+  <!-- OTA Updater Card -->
+  <rect x="16" y="416" width="348" height="320" rx="18" fill="#181E28" stroke="#1AFFFFFF"/>
+  <text x="32" y="446" font-family="sans-serif" font-size="15" font-weight="700" fill="#F8FAFC">Software Update (OTA)</text>
+  <text x="32" y="465" font-family="sans-serif" font-size="12" fill="#94A3B8">Installed: v1.1.0 • Direct GitHub APK</text>
+
+  <rect x="32" y="482" width="316" height="148" rx="14" fill="#0F131A" stroke="#1AFFFFFF"/>
+  <text x="44" y="504" font-family="sans-serif" font-size="12" font-weight="700" fill="#60A5FA">v1.1.0 Highlights</text>
+  <text x="44" y="524" font-family="sans-serif" font-size="11" fill="#E2E8F0">• Zero-copy 4K SurfaceView + GPU Filter Switch</text>
+  <text x="44" y="544" font-family="sans-serif" font-size="11" fill="#E2E8F0">• FFmpeg Audio (DDP5.1 Atmos / AC3 / DTS / TrueHD)</text>
+  <text x="44" y="564" font-family="sans-serif" font-size="11" fill="#E2E8F0">• Clean 1-Button Player Options Grid</text>
+  <text x="44" y="584" font-family="sans-serif" font-size="11" fill="#E2E8F0">• 8+ Multi-Color Themes &amp; Custom HSV Picker</text>
+  <text x="44" y="604" font-family="sans-serif" font-size="11" fill="#E2E8F0">• Dual-Tone Glass Home Header Card + Toggle</text>
+
+  <rect x="32" y="652" width="316" height="44" rx="22" fill="#2563EB"/>
+  <text x="190" y="679" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Check for OTA Update</text>
+</svg>

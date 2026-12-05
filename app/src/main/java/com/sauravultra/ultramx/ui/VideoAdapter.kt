@@ -4,6 +4,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.graphics.ColorUtils
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.sauravultra.ultramx.R
 import com.sauravultra.ultramx.data.MediaScanner
@@ -26,14 +28,14 @@ class FolderAdapter(
     private val prefs: PreferencesManager,
     private var palette: ThemePalette,
     private val onFolderClick: (VideoFolder) -> Unit
-) : RecyclerView.Adapter<FolderAdapter.FolderVH>() {
-
-    private var items: List<VideoFolder> = emptyList()
+) : ListAdapter<VideoFolder, FolderAdapter.FolderVH>(FOLDER_DIFF) {
 
     fun submit(list: List<VideoFolder>, newPalette: ThemePalette) {
-        items = list
+        val themeChanged = palette != newPalette
         palette = newPalette
-        notifyDataSetChanged()
+        submitList(list) {
+            if (themeChanged) notifyDataSetChanged()
+        }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): FolderVH {
@@ -42,10 +44,8 @@ class FolderAdapter(
     }
 
     override fun onBindViewHolder(holder: FolderVH, position: Int) {
-        holder.bind(items[position])
+        holder.bind(getItem(position))
     }
-
-    override fun getItemCount(): Int = items.size
 
     inner class FolderVH(private val b: ItemFolderBinding) : RecyclerView.ViewHolder(b.root) {
         fun bind(folder: VideoFolder) {
@@ -73,6 +73,16 @@ class FolderAdapter(
             b.cardRoot.setOnClickListener { onFolderClick(folder) }
         }
     }
+
+    companion object {
+        private val FOLDER_DIFF = object : DiffUtil.ItemCallback<VideoFolder>() {
+            override fun areItemsTheSame(oldItem: VideoFolder, newItem: VideoFolder) =
+                oldItem.bucketId == newItem.bucketId
+
+            override fun areContentsTheSame(oldItem: VideoFolder, newItem: VideoFolder) =
+                oldItem == newItem
+        }
+    }
 }
 
 class VideoAdapter(
@@ -82,15 +92,15 @@ class VideoAdapter(
     private val scope: CoroutineScope,
     private val onVideoClick: (VideoItem, Int) -> Unit,
     private val onMoreClick: (VideoItem, View) -> Unit
-) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-
-    private var items: List<VideoItem> = emptyList()
+) : ListAdapter<VideoItem, RecyclerView.ViewHolder>(VIDEO_DIFF) {
 
     fun submit(list: List<VideoItem>, newPalette: ThemePalette, gridMode: Boolean) {
-        items = list
+        val layoutChanged = palette != newPalette || isGrid != gridMode
         palette = newPalette
         isGrid = gridMode
-        notifyDataSetChanged()
+        submitList(list) {
+            if (layoutChanged) notifyDataSetChanged()
+        }
     }
 
     override fun getItemViewType(position: Int): Int = if (isGrid) 1 else 0
@@ -105,12 +115,10 @@ class VideoAdapter(
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-        val item = items[position]
+        val item = getItem(position)
         if (holder is ListVH) holder.bind(item, position)
         else if (holder is GridVH) holder.bind(item, position)
     }
-
-    override fun getItemCount(): Int = items.size
 
     inner class ListVH(private val b: ItemVideoBinding) : RecyclerView.ViewHolder(b.root) {
         private var thumbJob: Job? = null
@@ -201,20 +209,30 @@ class VideoAdapter(
             }
         }
     }
+
+    companion object {
+        private val VIDEO_DIFF = object : DiffUtil.ItemCallback<VideoItem>() {
+            override fun areItemsTheSame(oldItem: VideoItem, newItem: VideoItem) =
+                oldItem.id == newItem.id && oldItem.uriString == newItem.uriString
+
+            override fun areContentsTheSame(oldItem: VideoItem, newItem: VideoItem) =
+                oldItem == newItem
+        }
+    }
 }
 
 class StreamAdapter(
     private var palette: ThemePalette,
     private val onPlay: (StreamEntry) -> Unit,
     private val onDelete: (StreamEntry) -> Unit
-) : RecyclerView.Adapter<StreamAdapter.StreamVH>() {
-
-    private var items: List<StreamEntry> = emptyList()
+) : ListAdapter<StreamEntry, StreamAdapter.StreamVH>(STREAM_DIFF) {
 
     fun submit(list: List<StreamEntry>, newPalette: ThemePalette) {
-        items = list
+        val themeChanged = palette != newPalette
         palette = newPalette
-        notifyDataSetChanged()
+        submitList(list) {
+            if (themeChanged) notifyDataSetChanged()
+        }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): StreamVH {
@@ -222,10 +240,8 @@ class StreamAdapter(
     }
 
     override fun onBindViewHolder(holder: StreamVH, position: Int) {
-        holder.bind(items[position])
+        holder.bind(getItem(position))
     }
-
-    override fun getItemCount(): Int = items.size
 
     inner class StreamVH(private val b: ItemStreamBinding) : RecyclerView.ViewHolder(b.root) {
         fun bind(entry: StreamEntry) {
@@ -239,6 +255,16 @@ class StreamAdapter(
             b.btnDeleteStream.setColorFilter(palette.textSecondary)
             b.cardRoot.setOnClickListener { onPlay(entry) }
             b.btnDeleteStream.setOnClickListener { onDelete(entry) }
+        }
+    }
+
+    companion object {
+        private val STREAM_DIFF = object : DiffUtil.ItemCallback<StreamEntry>() {
+            override fun areItemsTheSame(oldItem: StreamEntry, newItem: StreamEntry) =
+                oldItem.url == newItem.url
+
+            override fun areContentsTheSame(oldItem: StreamEntry, newItem: StreamEntry) =
+                oldItem == newItem
         }
     }
 }

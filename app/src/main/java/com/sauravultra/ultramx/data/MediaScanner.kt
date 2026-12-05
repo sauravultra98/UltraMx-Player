@@ -10,13 +10,21 @@ import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
 object MediaScanner {
 
-    private val thumbCache = object : LruCache<Long, Bitmap>(64) {}
+    private val thumbCache = object : LruCache<Long, Bitmap>(
+        ((Runtime.getRuntime().maxMemory() / 1024L) / 14L).toInt().coerceIn(4096, 24576)
+    ) {
+        override fun sizeOf(key: Long, value: Bitmap): Int = value.byteCount / 1024
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val thumbDispatcher = Dispatchers.IO.limitedParallelism(3)
 
     suspend fun scanLibrary(context: Context, sortOrder: SortOrder): Pair<List<VideoFolder>, List<VideoItem>> =
         withContext(Dispatchers.IO) {
@@ -130,24 +138,27 @@ object MediaScanner {
         }
     }
 
-    suspend fun loadThumbnail(context: Context, video: VideoItem): Bitmap? = withContext(Dispatchers.IO) {
-        if (video.id <= 0L) return@withContext null
-        thumbCache.get(video.id)?.let { return@withContext it }
-        val bmp = try {
-            val uri = Uri.parse(video.uriString)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                context.contentResolver.loadThumbnail(uri, Size(360, 220), null)
-            } else {
-                @Suppress("DEPRECATION")
-                ThumbnailUtils.createVideoThumbnail(video.path, MediaStore.Images.Thumbnails.MINI_KIND)
+    suspend fun loadThumbnail(context: Context, video: VideoItem): Bitmap? {
+        if (video.id <= 0L) return null
+        thumbCache.get(video.id)?.let { return it }
+        return withContext(thumbDispatcher) {
+            thumbCache.get(video.id)?.let { return@withContext it }
+            val bmp = try {
+                val uri = Uri.parse(video.uriString)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    context.contentResolver.loadThumbnail(uri, Size(280, 170), null)
+                } else {
+                    @Suppress("DEPRECATION")
+                    ThumbnailUtils.createVideoThumbnail(video.path, MediaStore.Images.Thumbnails.MINI_KIND)
+                }
+            } catch (_: Exception) {
+                null
             }
-        } catch (_: Exception) {
-            null
+            if (bmp != null) {
+                thumbCache.put(video.id, bmp)
+            }
+            bmp
         }
-        if (bmp != null) {
-            thumbCache.put(video.id, bmp)
-        }
-        bmp
     }
 
     fun findSidecarSubtitles(videoPath: String): List<File> {
@@ -167,14 +178,18 @@ object MediaScanner {
     fun formatDuration(ms: Long): String {
         if (ms <= 0L) return "00:00"
         val totalSeconds = ms / 1000L
-        val seconds = totalSeconds % 60L
-        val minutes = (totalSeconds / 60L) % 60L
-        val hours = totalSeconds / 3600L
-        return if (hours > 0) {
-            String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
-        } else {
-            String.format(Locale.US, "%02d:%02d", minutes, seconds)
+        val seconds = (totalSeconds % 60L).toInt()
+        val minutes = ((totalSeconds / 60L) % 60L).toInt()
+        val hours = (totalSeconds / 3600L).toInt()
+        val sb = StringBuilder(8)
+        if (hours > 0) {
+            sb.append(hours).append(':')
         }
+        if (minutes < 10) sb.append('0')
+        sb.append(minutes).append(':')
+        if (seconds < 10) sb.append('0')
+        sb.append(seconds)
+        return sb.toString()
     }
 
     fun formatSize(bytes: Long): String {

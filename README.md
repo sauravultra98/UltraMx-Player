@@ -5,15 +5,15 @@ A modern Android video player (`minSdk 26` / `targetSdk 35`) built on **AndroidX
 ---
 
 ## Download & Install
-- **Direct APK (No `.zip`):** Download `UltraMxPlayer-v1.0.0.apk` directly from **[Releases → Latest](../../releases/latest)** and install, or update directly inside **Settings → Check for OTA Updates**.
+- **Direct APK (No `.zip`):** Download `UltraMxPlayer-v1.1.0.apk` directly from **[Releases → Latest](../../releases/latest)** and install, or update directly inside **Settings → Check for OTA Updates**.
 
 ---
 
 ## UI Previews
 
-| ColorOS 17 Fluid Library | Player & Saturation Studio | Material 3 Expressive | Multi-Theme & OTA Updater |
+| Material 3 Dual-Tone Library | Material 3 Video List | Clean 1-Button Player Options | Saturation Studio & Multi-Color OTA |
 | :---: | :---: | :---: | :---: |
-| ![ColorOS 17 Fluid Library Preview](docs/screenshots/library-fluid.svg) | ![Player & Saturation Studio Preview](docs/screenshots/player-filters.svg) | ![Material 3 Expressive Preview](docs/screenshots/material3-theme.svg) | ![Multi-Theme & OTA Updater Preview](docs/screenshots/settings-ota.svg) |
+| ![Material 3 Dual-Tone Library Preview](docs/screenshots/library-material.svg) | ![Material 3 Video List Preview](docs/screenshots/material3-theme.svg) | ![Clean Player Options Preview](docs/screenshots/player-clean.svg) | ![Saturation & Filter Studio Preview](docs/screenshots/player-filters.svg) |
 
 ---
 

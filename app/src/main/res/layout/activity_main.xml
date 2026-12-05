@@ -6,25 +6,28 @@
     android:layout_height="match_parent"
     android:fitsSystemWindows="true">
 
-    <!-- Top Header -->
+    <!-- Top Header Container -->
     <LinearLayout
         android:id="@+id/headerContainer"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="16dp"
+        android:paddingStart="12dp"
         android:paddingTop="10dp"
-        android:paddingEnd="16dp"
+        android:paddingEnd="12dp"
         android:paddingBottom="6dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
+        <!-- Dual-Tone Luminous Glass Header Card -->
         <LinearLayout
+            android:id="@+id/dualToneHeaderCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:padding="12dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -38,62 +41,72 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
                     android:text="@string/app_name"
-                    android:textSize="22sp"
+                    android:textSize="20sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvDesignSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ColorOS 17 Fluid Design"
-                    android:textSize="12sp" />
+                    android:text="Material 3 Expressive"
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <!-- Live Design Language Switch Pill -->
             <TextView
                 android:id="@+id/btnQuickTheme"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginEnd="6dp"
+                android:layout_height="32dp"
+                android:layout_marginEnd="4dp"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="Fluid"
-                android:textSize="12sp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="Material 3"
+                android:textSize="11sp"
                 android:textStyle="bold" />
+
+            <!-- Quick Multi-Color Picker Button -->
+            <ImageButton
+                android:id="@+id/btnQuickColor"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Theme colors"
+                android:padding="7dp"
+                android:src="@drawable/ic_palette" />
 
             <ImageButton
                 android:id="@+id/btnSearchToggle"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Search"
-                android:padding="8dp"
+                android:padding="7dp"
                 android:src="@drawable/ic_search" />
 
             <ImageButton
                 android:id="@+id/btnSort"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Sort"
-                android:padding="8dp"
+                android:padding="7dp"
                 android:src="@drawable/ic_sort" />
 
             <ImageButton
                 android:id="@+id/btnViewToggle"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Toggle grid or list"
-                android:padding="8dp"
+                android:padding="7dp"
                 android:src="@drawable/ic_grid" />
 
             <FrameLayout
-                android:layout_width="38dp"
-                android:layout_height="38dp">
+                android:layout_width="34dp"
+                android:layout_height="34dp">
 
                 <ImageButton
                     android:id="@+id/btnSettings"
@@ -101,7 +114,7 @@
                     android:layout_height="match_parent"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Settings and OTA"
-                    android:padding="8dp"
+                    android:padding="7dp"
                     android:src="@drawable/ic_settings" />
 
                 <View
@@ -109,8 +122,8 @@
                     android:layout_width="8dp"
                     android:layout_height="8dp"
                     android:layout_gravity="top|end"
-                    android:layout_marginTop="6dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginTop="5dp"
+                    android:layout_marginEnd="5dp"
                     android:visibility="gone" />
             </FrameLayout>
         </LinearLayout>
@@ -155,7 +168,7 @@
                 android:src="@drawable/ic_close" />
         </LinearLayout>
 
-        <!-- ColorOS 17 Fluid Cloud / Quick Resume & OTA Pill -->
+        <!-- Quick Resume & OTA Pill -->
         <LinearLayout
             android:id="@+id/fluidCloudCard"
             android:layout_width="match_parent"
@@ -430,7 +443,7 @@
             android:text="@string/open_file" />
     </LinearLayout>
 
-    <!-- Adaptive Bottom Dock (Floating Fluid Capsule OR Material 3 Bar) -->
+    <!-- Adaptive Bottom Dock -->
     <LinearLayout
         android:id="@+id/bottomNavContainer"
         android:layout_width="0dp"

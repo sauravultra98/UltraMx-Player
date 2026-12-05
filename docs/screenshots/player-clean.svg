@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="760" viewBox="0 0 380 760">
+  <rect width="380" height="760" rx="34" fill="#000000"/>
+  <!-- 4K Hardware Surface Viewport -->
+  <rect x="8" y="24" width="364" height="360" rx="18" fill="#0F172A"/>
+
+  <!-- Clean Material Top Bar -->
+  <rect x="16" y="34" width="348" height="46" rx="14" fill="#18181B" fill-opacity="0.9" stroke="#24FFFFFF"/>
+  <text x="32" y="62" font-family="sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">←  Dalimb.4K.DDP5.1.HEVC.mkv</text>
+  <rect x="234" y="45" width="42" height="24" rx="12" fill="#2563EB"/>
+  <text x="255" y="61" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">HW+</text>
+  <text x="292" y="62" font-family="sans-serif" font-size="12" font-weight="700" fill="#60A5FA">CC</text>
+  <text x="326" y="62" font-family="sans-serif" font-size="12" font-weight="700" fill="#E2E8F0">PiP</text>
+
+  <!-- Center Play Button -->
+  <circle cx="190" cy="204" r="30" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.2"/>
+  <rect x="181" y="192" width="6" height="24" rx="2" fill="#FFFFFF"/>
+  <rect x="193" y="192" width="6" height="24" rx="2" fill="#FFFFFF"/>
+
+  <!-- Clean Bottom Seek Bar + Single Options Button -->
+  <rect x="16" y="328" width="348" height="48" rx="14" fill="#18181B" fill-opacity="0.9" stroke="#24FFFFFF"/>
+  <text x="28" y="356" font-family="sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">00:14</text>
+  <rect x="68" y="350" width="176" height="4" rx="2" fill="#3F3F46"/>
+  <rect x="68" y="350" width="64" height="4" rx="2" fill="#2563EB"/>
+  <circle cx="132" cy="352" r="6" fill="#60A5FA"/>
+  <text x="252" y="356" font-family="sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">2:03:03</text>
+  <rect x="298" y="337" width="58" height="30" rx="15" fill="#2563EB"/>
+  <text x="327" y="356" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">Options</text>
+
+  <!-- Unified Player Options Sheet -->
+  <rect x="14" y="396" width="352" height="346" rx="22" fill="#0B1120" stroke="#33FFFFFF" stroke-width="1.2"/>
+  <text x="28" y="426" font-family="sans-serif" font-size="14" font-weight="700" fill="#F8FAFC">Player Controls &amp; Screen Options</text>
+  <text x="342" y="426" font-family="sans-serif" font-size="14" fill="#94A3B8">✕</text>
+
+  <!-- 3x4 Grid -->
+  <rect x="28" y="446" width="102" height="54" rx="14" fill="#1E293B" stroke="#33FFFFFF"/>
+  <text x="79" y="478" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">Lock Screen</text>
+
+  <rect x="139" y="446" width="102" height="54" rx="14" fill="#1E293B" stroke="#33FFFFFF"/>
+  <text x="190" y="478" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">Fit: Fit</text>
+
+  <rect x="250" y="446" width="102" height="54" rx="14" fill="#1E293B" stroke="#33FFFFFF"/>
+  <text x="301" y="478" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">Rotate</text>
+
+  <rect x="28" y="510" width="102" height="54" rx="14" fill="#1E293B" stroke="#33FFFFFF"/>
+  <text x="79" y="542" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">Speed: 1.0x</text>
+
+  <rect x="139" y="510" width="102" height="54" rx="14" fill="#2563EB" stroke="#FFFFFF"/>
+  <text x="190" y="542" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">Filters &amp; Sat</text>
+
+  <rect x="250" y="510" width="102" height="54" rx="14" fill="#1E293B" stroke="#33FFFFFF"/>
+  <text x="301" y="542" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">Screenshot</text>
+
+  <rect x="28" y="574" width="102" height="54" rx="14" fill="#1E293B" stroke="#33FFFFFF"/>
+  <text x="79" y="606" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">A-B Loop</text>
+
+  <rect x="139" y="574" width="102" height="54" rx="14" fill="#1E293B" stroke="#33FFFFFF"/>
+  <text x="190" y="606" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">BG Play: OFF</text>
+
+  <rect x="250" y="574" width="102" height="54" rx="14" fill="#1E293B" stroke="#33FFFFFF"/>
+  <text x="301" y="606" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">Sleep Timer</text>
+
+  <rect x="28" y="638" width="102" height="54" rx="14" fill="#1E293B" stroke="#33FFFFFF"/>
+  <text x="79" y="670" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">Loop One</text>
+
+  <rect x="139" y="638" width="102" height="54" rx="14" fill="#1E293B" stroke="#33FFFFFF"/>
+  <text x="190" y="670" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">Subtitles</text>
+
+  <rect x="250" y="638" width="102" height="54" rx="14" fill="#1E293B" stroke="#33FFFFFF"/>
+  <text x="301" y="670" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">Media Info</text>
+</svg>

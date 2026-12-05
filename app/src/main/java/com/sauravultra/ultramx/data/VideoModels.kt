@@ -4,8 +4,8 @@ import android.graphics.Color
 import java.io.Serializable
 
 enum class DesignStyle(val label: String, val subtitle: String) {
-    COLOROS_17_FLUID("ColorOS 17 Fluid", "Luminous glass, floating capsules & spring physics"),
-    MATERIAL_3("Material 3", "Clean tonal surfaces, crisp cards & Material You")
+    MATERIAL_3("Material 3", "Clean tonal surfaces, crisp cards & Material You"),
+    COLOROS_17_FLUID("ColorOS 17 Fluid", "Luminous glass, floating capsules & spring physics")
 }
 
 enum class ThemeBrightness(val label: String) {
@@ -22,8 +22,15 @@ enum class AccentPreset(
     val containerLightHex: Int,
     val containerDarkHex: Int
 ) {
+    COBALT_BLUE(
+        "Cobalt Blue",
+        Color.parseColor("#2563EB"),
+        Color.parseColor("#60A5FA"),
+        Color.parseColor("#DBEAFE"),
+        Color.parseColor("#1E3A8A")
+    ),
     AQUA_GLASS(
-        "Aqua Glass",
+        "Aqua Sky",
         Color.parseColor("#0EA5E9"),
         Color.parseColor("#38BDF8"),
         Color.parseColor("#E0F2FE"),
@@ -36,12 +43,33 @@ enum class AccentPreset(
         Color.parseColor("#D1FAE5"),
         Color.parseColor("#064E3B")
     ),
+    TEAL_MINT(
+        "Teal Mint",
+        Color.parseColor("#14B8A6"),
+        Color.parseColor("#2DD4BF"),
+        Color.parseColor("#CCFBF1"),
+        Color.parseColor("#134E4A")
+    ),
     VIOLET_MIST(
         "Violet Mist",
         Color.parseColor("#8B5CF6"),
         Color.parseColor("#A78BFA"),
         Color.parseColor("#EDE9FE"),
         Color.parseColor("#3B0764")
+    ),
+    MAGENTA_ORCHID(
+        "Orchid",
+        Color.parseColor("#D946EF"),
+        Color.parseColor("#E879F9"),
+        Color.parseColor("#FAE8FF"),
+        Color.parseColor("#701A75")
+    ),
+    CRIMSON_ROSE(
+        "Crimson Rose",
+        Color.parseColor("#F43F5E"),
+        Color.parseColor("#FB7185"),
+        Color.parseColor("#FFE4E6"),
+        Color.parseColor("#881337")
     ),
     SUNSET_AMBER(
         "Sunset Amber",
@@ -53,7 +81,7 @@ enum class AccentPreset(
 }
 
 enum class DecoderMode(val badge: String, val title: String) {
-    HW_PLUS("HW+", "Hardware+ (GPU Shader Pipeline)"),
+    HW_PLUS("HW+", "Hardware+ Video & FFmpeg Audio"),
     HW("HW", "Hardware Standard"),
     SW("SW", "Software Fallback")
 }

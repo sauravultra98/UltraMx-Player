@@ -37,6 +37,7 @@ import com.sauravultra.ultramx.ota.OtaCheckResult
 import com.sauravultra.ultramx.ota.OtaUpdateManager
 import com.sauravultra.ultramx.player.PlayerActivity
 import com.sauravultra.ultramx.player.PlayerHolder
+import com.sauravultra.ultramx.theme.ColorPickerDialogHelper
 import com.sauravultra.ultramx.theme.ThemeEngine
 import com.sauravultra.ultramx.theme.ThemePalette
 import kotlinx.coroutines.launch
@@ -134,6 +135,7 @@ class MainActivity : AppCompatActivity() {
 
         b.streamsRecyclerView.layoutManager = LinearLayoutManager(this)
         b.streamsRecyclerView.adapter = streamAdapter
+        b.recyclerView.setItemViewCacheSize(24)
 
         setupListeners()
         setupBackNavigation()
@@ -168,6 +170,13 @@ class MainActivity : AppCompatActivity() {
             }
             applyTheme()
             renderCurrentView()
+        }
+
+        b.btnQuickColor.setOnClickListener {
+            ColorPickerDialogHelper.showThemeColorDialog(this, prefs) {
+                applyTheme()
+                renderCurrentView()
+            }
         }
 
         b.btnSearchToggle.setOnClickListener {
@@ -329,6 +338,7 @@ class MainActivity : AppCompatActivity() {
     private fun applyTheme() {
         palette = ThemeEngine.resolvePalette(this, prefs)
         ThemeEngine.applyRootBackground(b.rootContainer, palette)
+        ThemeEngine.applyDualToneGlassHeader(b.dualToneHeaderCard, palette, prefs.dualToneHeaderEnabled)
 
         b.tvAppTitle.setTextColor(palette.textPrimary)
         b.tvDesignSubtitle.text = if (palette.isFluid) "ColorOS 17 Fluid Glass" else "Material 3 Expressive"
@@ -345,6 +355,7 @@ class MainActivity : AppCompatActivity() {
         )
         ThemeEngine.attachSpringTouch(b.btnQuickTheme, palette.isFluid)
 
+        b.btnQuickColor.setColorFilter(palette.primary)
         listOf(b.btnSearchToggle, b.btnSort, b.btnViewToggle, b.btnSettings, b.btnBackToFolders, b.btnClearSearch)
             .forEach { it.setColorFilter(palette.textPrimary) }
 
