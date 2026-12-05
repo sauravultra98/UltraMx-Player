@@ -9,6 +9,14 @@ A modern Android video player (`minSdk 26` / `targetSdk 35`) built on **AndroidX
 
 ---
 
+## UI Previews
+
+| ColorOS 17 Fluid Library | Player & Saturation Studio | Material 3 Expressive | Multi-Theme & OTA Updater |
+| :---: | :---: | :---: | :---: |
+| ![ColorOS 17 Fluid Library Preview](docs/screenshots/library-fluid.svg) | ![Player & Saturation Studio Preview](docs/screenshots/player-filters.svg) | ![Material 3 Expressive Preview](docs/screenshots/material3-theme.svg) | ![Multi-Theme & OTA Updater Preview](docs/screenshots/settings-ota.svg) |
+
+---
+
 ## Key Features
 
 ### MX Player Power-User Playback

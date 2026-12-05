@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="760" viewBox="0 0 380 760">
+  <defs>
+    <linearGradient id="bgSet" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0E1D36"/>
+      <stop offset="100%" stop-color="#080D16"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="380" height="760" rx="34" fill="url(#bgSet)"/>
+  <text x="20" y="46" font-family="sans-serif" font-size="18" font-weight="700" fill="#F8FAFC">←  UltraMx Studio &amp; Settings</text>
+
+  <!-- Multi-Theming Card -->
+  <rect x="16" y="68" width="348" height="260" rx="24" fill="#131B2B" fill-opacity="0.92" stroke="#38FFFFFF" stroke-width="1.1"/>
+  <text x="32" y="96" font-family="sans-serif" font-size="15" font-weight="700" fill="#F8FAFC">Multi-Theming Engine</text>
+  <text x="32" y="114" font-family="sans-serif" font-size="11" fill="#94A3B8">Switch live between ColorOS 17 Fluid and Material 3</text>
+
+  <rect x="32" y="128" width="152" height="58" rx="18" fill="#0C4A6E" stroke="#0EA5E9" stroke-width="1.4"/>
+  <text x="44" y="152" font-family="sans-serif" font-size="13" font-weight="700" fill="#38BDF8">ColorOS 17 Fluid</text>
+  <text x="44" y="170" font-family="sans-serif" font-size="10" fill="#CBD5E1">Glass &amp; spring physics</text>
+
+  <rect x="196" y="128" width="152" height="58" rx="18" fill="#1C273D" stroke="#33FFFFFF"/>
+  <text x="208" y="152" font-family="sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">Material 3</text>
+  <text x="208" y="170" font-family="sans-serif" font-size="10" fill="#94A3B8">Tonal cards &amp; elevation</text>
+
+  <text x="32" y="210" font-family="sans-serif" font-size="12" font-weight="700" fill="#F8FAFC">Surface Brightness</text>
+  <rect x="32" y="222" width="76" height="28" rx="14" fill="#1C273D" stroke="#33FFFFFF"/>
+  <text x="70" y="240" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#E2E8F0">System</text>
+  <rect x="114" y="222" width="60" height="28" rx="14" fill="#1C273D" stroke="#33FFFFFF"/>
+  <text x="144" y="240" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#E2E8F0">Light</text>
+  <rect x="180" y="222" width="60" height="28" rx="14" fill="#0EA5E9"/>
+  <text x="210" y="240" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">Dark</text>
+  <rect x="246" y="222" width="102" height="28" rx="14" fill="#1C273D" stroke="#33FFFFFF"/>
+  <text x="297" y="240" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#E2E8F0">AMOLED</text>
+
+  <text x="32" y="274" font-family="sans-serif" font-size="12" font-weight="700" fill="#F8FAFC">Accent Palette</text>
+  <rect x="32" y="286" width="82" height="28" rx="14" fill="#0EA5E9"/>
+  <text x="73" y="304" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">Aqua</text>
+  <rect x="120" y="286" width="84" height="28" rx="14" fill="#1C273D" stroke="#10B981"/>
+  <text x="162" y="304" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#34D399">Emerald</text>
+  <rect x="210" y="286" width="76" height="28" rx="14" fill="#1C273D" stroke="#8B5CF6"/>
+  <text x="248" y="304" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#A78BFA">Violet</text>
+  <rect x="292" y="286" width="60" height="28" rx="14" fill="#1C273D" stroke="#F59E0B"/>
+  <text x="322" y="304" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#FBBF24">Amber</text>
+
+  <!-- OTA Updater Sheet -->
+  <rect x="16" y="348" width="348" height="390" rx="26" fill="#182236" stroke="#44FFFFFF" stroke-width="1.2"/>
+  <circle cx="48" cy="388" r="16" fill="#0EA5E9" fill-opacity="0.22"/>
+  <text x="48" y="393" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#38BDF8">↻</text>
+  <text x="76" y="384" font-family="sans-serif" font-size="16" font-weight="700" fill="#F8FAFC">Update Ready: v1.0.1</text>
+  <text x="76" y="402" font-family="sans-serif" font-size="11" fill="#94A3B8">UltraMxPlayer-v1.0.1.apk • Direct GitHub OTA</text>
+
+  <rect x="32" y="422" width="316" height="176" rx="16" fill="#0F172A" stroke="#22FFFFFF"/>
+  <text x="44" y="446" font-family="sans-serif" font-size="12" font-weight="700" fill="#38BDF8">Changelog</text>
+  <text x="44" y="468" font-family="sans-serif" font-size="11" fill="#E2E8F0">• OpenGL ES 2.0 real-time Saturation &amp; Filter Studio</text>
+  <text x="44" y="488" font-family="sans-serif" font-size="11" fill="#E2E8F0">• Full MX Gestures, HW+/HW/SW, A-B Loop &amp; PiP</text>
+  <text x="44" y="508" font-family="sans-serif" font-size="11" fill="#E2E8F0">• 5-Band Equalizer &amp; 200% Software Volume Boost</text>
+  <text x="44" y="528" font-family="sans-serif" font-size="11" fill="#E2E8F0">• External .SRT/.VTT/.ASS Subtitles &amp; Sync Delay</text>
+  <text x="44" y="548" font-family="sans-serif" font-size="11" fill="#E2E8F0">• ColorOS 17 Fluid Glass ↔ Material 3 Live Toggle</text>
+  <text x="44" y="576" font-family="sans-serif" font-size="11" fill="#94A3B8">Direct APK download (no .zip wrapper)</text>
+
+  <!-- Progress Bar -->
+  <rect x="32" y="616" width="316" height="8" rx="4" fill="#334155"/>
+  <rect x="32" y="616" width="234" height="8" rx="4" fill="#0EA5E9"/>
+  <text x="32" y="642" font-family="sans-serif" font-size="11" fill="#94A3B8">Downloading UltraMxPlayer-v1.0.1.apk • 74%</text>
+
+  <rect x="196" y="672" width="152" height="42" rx="21" fill="#0EA5E9"/>
+  <text x="272" y="698" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Install APK</text>
+  <text x="148" y="698" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="#94A3B8">Close</text>
+</svg>

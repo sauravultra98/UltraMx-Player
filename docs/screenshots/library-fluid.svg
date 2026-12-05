@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="760" viewBox="0 0 380 760">
+  <defs>
+    <linearGradient id="bgDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0E1D36"/>
+      <stop offset="50%" stop-color="#080D16"/>
+      <stop offset="100%" stop-color="#080D16"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0.85" cy="0.1" r="0.5">
+      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glassCard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E293B" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#111827" stop-opacity="0.72"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="380" height="760" rx="34" fill="url(#bgDark)"/>
+  <rect width="380" height="760" rx="34" fill="url(#glow1)"/>
+
+  <!-- Header -->
+  <text x="20" y="44" font-family="sans-serif" font-size="20" font-weight="700" fill="#F8FAFC">UltraMx Player</text>
+  <text x="20" y="61" font-family="sans-serif" font-size="11" fill="#94A3B8">ColorOS 17 Fluid Glass</text>
+
+  <!-- Live Theme Pill -->
+  <rect x="196" y="28" width="84" height="30" rx="15" fill="#0C4A6E" stroke="#38BDF8" stroke-width="1"/>
+  <text x="238" y="47" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#38BDF8">ColorOS 17</text>
+
+  <circle cx="302" cy="43" r="14" fill="#1E293B" fill-opacity="0.8"/>
+  <circle cx="300" cy="41" r="5" fill="none" stroke="#E2E8F0" stroke-width="1.6"/>
+  <line x1="304" y1="45" x2="308" y2="49" stroke="#E2E8F0" stroke-width="1.6"/>
+
+  <circle cx="340" cy="43" r="14" fill="#1E293B" fill-opacity="0.8"/>
+  <circle cx="340" cy="43" r="5" fill="none" stroke="#E2E8F0" stroke-width="1.6"/>
+  <circle cx="350" cy="33" r="4" fill="#EF4444"/>
+
+  <!-- Fluid Cloud Resume Pill -->
+  <rect x="16" y="80" width="348" height="58" rx="29" fill="url(#glassCard)" stroke="#38FFFFFF" stroke-width="1.1"/>
+  <circle cx="42" cy="109" r="14" fill="#0EA5E9" fill-opacity="0.25"/>
+  <polygon points="39,103 39,115 48,109" fill="#38BDF8"/>
+  <text x="66" y="104" font-family="sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">Interstellar.2160p.HDR10.mkv</text>
+  <text x="66" y="121" font-family="sans-serif" font-size="11" fill="#94A3B8">Resume at 01:14:22 • Movies</text>
+  <rect x="284" y="95" width="66" height="28" rx="14" fill="#0EA5E9"/>
+  <text x="317" y="113" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">Resume</text>
+
+  <!-- Folder Cards -->
+  <rect x="16" y="154" width="348" height="74" rx="22" fill="url(#glassCard)" stroke="#33FFFFFF" stroke-width="1"/>
+  <rect x="30" y="169" width="44" height="44" rx="14" fill="#0EA5E9" fill-opacity="0.22" stroke="#38BDF8" stroke-opacity="0.4"/>
+  <path d="M41 184 h7 l2 3 h13 v13 h-22 z" fill="#0EA5E9"/>
+  <text x="88" y="187" font-family="sans-serif" font-size="15" font-weight="700" fill="#F8FAFC">Movies 4K HDR</text>
+  <text x="88" y="205" font-family="sans-serif" font-size="12" fill="#94A3B8">14 videos • 48.2 GB</text>
+  <rect x="312" y="180" width="38" height="20" rx="10" fill="#0EA5E9"/>
+  <text x="331" y="194" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">NEW</text>
+
+  <rect x="16" y="240" width="348" height="74" rx="22" fill="url(#glassCard)" stroke="#33FFFFFF" stroke-width="1"/>
+  <rect x="30" y="255" width="44" height="44" rx="14" fill="#0EA5E9" fill-opacity="0.22" stroke="#38BDF8" stroke-opacity="0.4"/>
+  <path d="M41 270 h7 l2 3 h13 v13 h-22 z" fill="#0EA5E9"/>
+  <text x="88" y="273" font-family="sans-serif" font-size="15" font-weight="700" fill="#F8FAFC">Anime Collection</text>
+  <text x="88" y="291" font-family="sans-serif" font-size="12" fill="#94A3B8">24 videos • 16.4 GB</text>
+  <rect x="312" y="266" width="38" height="20" rx="10" fill="#0EA5E9"/>
+  <text x="331" y="280" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">NEW</text>
+
+  <rect x="16" y="326" width="348" height="74" rx="22" fill="url(#glassCard)" stroke="#33FFFFFF" stroke-width="1"/>
+  <rect x="30" y="341" width="44" height="44" rx="14" fill="#0EA5E9" fill-opacity="0.22" stroke="#38BDF8" stroke-opacity="0.4"/>
+  <path d="M41 356 h7 l2 3 h13 v13 h-22 z" fill="#0EA5E9"/>
+  <text x="88" y="359" font-family="sans-serif" font-size="15" font-weight="700" fill="#F8FAFC">Camera &amp; Slow-Mo</text>
+  <text x="88" y="377" font-family="sans-serif" font-size="12" fill="#94A3B8">38 videos • 6.8 GB</text>
+
+  <rect x="16" y="412" width="348" height="74" rx="22" fill="url(#glassCard)" stroke="#33FFFFFF" stroke-width="1"/>
+  <rect x="30" y="427" width="44" height="44" rx="14" fill="#0EA5E9" fill-opacity="0.22" stroke="#38BDF8" stroke-opacity="0.4"/>
+  <path d="M41 442 h7 l2 3 h13 v13 h-22 z" fill="#0EA5E9"/>
+  <text x="88" y="445" font-family="sans-serif" font-size="15" font-weight="700" fill="#F8FAFC">Downloads</text>
+  <text x="88" y="463" font-family="sans-serif" font-size="12" fill="#94A3B8">9 videos • 3.1 GB</text>
+
+  <rect x="16" y="498" width="348" height="74" rx="22" fill="url(#glassCard)" stroke="#33FFFFFF" stroke-width="1"/>
+  <rect x="30" y="513" width="44" height="44" rx="14" fill="#0EA5E9" fill-opacity="0.22" stroke="#38BDF8" stroke-opacity="0.4"/>
+  <path d="M41 528 h7 l2 3 h13 v13 h-22 z" fill="#0EA5E9"/>
+  <text x="88" y="531" font-family="sans-serif" font-size="15" font-weight="700" fill="#F8FAFC">Telegram Video</text>
+  <text x="88" y="549" font-family="sans-serif" font-size="12" fill="#94A3B8">17 videos • 2.4 GB</text>
+
+  <!-- Floating ColorOS 17 Glass Capsule Bottom Nav -->
+  <rect x="20" y="676" width="340" height="62" rx="31" fill="#172033" fill-opacity="0.92" stroke="#44FFFFFF" stroke-width="1.2"/>
+  <rect x="30" y="684" width="102" height="46" rx="23" fill="#0EA5E9" fill-opacity="0.24"/>
+  <text x="81" y="712" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#38BDF8">Folders</text>
+  <text x="190" y="712" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="600" fill="#94A3B8">Videos</text>
+  <text x="299" y="712" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="600" fill="#94A3B8">Streams</text>
+</svg>

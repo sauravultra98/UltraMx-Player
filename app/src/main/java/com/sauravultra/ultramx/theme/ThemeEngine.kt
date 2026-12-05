@@ -158,7 +158,7 @@ object ThemeEngine {
             if (elevated) palette.surfaceElevated else palette.surface
         }
 
-        val shape = GradientDrawable().apply {
+        val bgDrawable = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radiusPx
             setColor(fill)
@@ -173,9 +173,9 @@ object ThemeEngine {
                 cornerRadius = radiusPx
                 setColor(Color.WHITE)
             }
-            view.background = RippleDrawable(ColorStateList.valueOf(rippleColor), shape, mask)
+            view.background = RippleDrawable(ColorStateList.valueOf(rippleColor), bgDrawable, mask)
         } else {
-            view.background = shape
+            view.background = bgDrawable
         }
 
         view.elevation = if (palette.isFluid) 0f else if (elevated) 4f * density else 1.5f * density
@@ -190,7 +190,7 @@ object ThemeEngine {
     ) {
         val density = view.resources.displayMetrics.density
         val radiusPx = cornerDp * density
-        val shape = GradientDrawable().apply {
+        val bgDrawable = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radiusPx
             setColor(fillColor)
@@ -203,7 +203,7 @@ object ThemeEngine {
         }
         view.background = RippleDrawable(
             ColorStateList.valueOf(ColorUtils.setAlphaComponent(rippleTint, 50)),
-            shape,
+            bgDrawable,
             mask
         )
     }
