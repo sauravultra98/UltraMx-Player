@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.7.0
+- **Homepage-Only Folder Shape & Surface:** Folder shape (`Squircle` / `Round` / `Square`), surface (`Solid` / `Glass` / `Neumorph`), border toggle, and `Colorful` palette now apply exclusively to homepage folder cards, keeping inside-folder video lists clean.
+- **Crisp 2dp Circular Profile Border:** Fixed red accent corner bleed on custom gallery profile photos by rendering a clean `2dp` circular border in the foreground overlay with zero background fill.
+- **Themes Bottom Tab & Independent Column Controls:** Replaced the 3rd bottom tab (`Streams`) with a direct **Themes** tab (with Network Streams moved into the top header menu) and separated **Homepage Folder Columns** from **Video List/Grid Columns**.
+
 ## v1.6.0
 - **Dedicated Theming Tab & Live Preview:** Separated all theming controls into a dedicated **Theming** tab in Settings (`Theming` | `Playback & OTA`) with a live Folder & Progress Bar Preview card.
 - **Seamless Status Bar Header:** Dual-Tone Header Card now bleeds edge-to-edge into the status bar with aligned 16dp content padding.

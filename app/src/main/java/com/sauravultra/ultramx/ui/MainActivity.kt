@@ -294,9 +294,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         b.navStreams.setOnClickListener {
-            currentTab = Tab.STREAMS
-            renderCurrentView()
-            updateNavSelection()
+            startActivity(Intent(this, SettingsActivity::class.java))
         }
 
         b.navAbout.setOnClickListener {
@@ -478,18 +476,18 @@ class MainActivity : AppCompatActivity() {
         root.addView(
             makeGridRow(
                 listOf(
+                    Triple("Network Streams", currentTab == Tab.STREAMS) {
+                        dialogRef.dismiss()
+                        currentTab = Tab.STREAMS
+                        renderCurrentView()
+                        updateNavSelection()
+                    },
                     Triple("Colors", false) {
                         dialogRef.dismiss()
                         ColorPickerDialogHelper.showThemeColorDialog(this, prefs) {
                             applyTheme()
                             renderCurrentView()
                         }
-                    },
-                    Triple(if (palette.isFluid) "Material 3" else "ColorOS 17", false) {
-                        prefs.designStyle = if (palette.isFluid) DesignStyle.MATERIAL_3 else DesignStyle.COLOROS_17_FLUID
-                        applyTheme()
-                        renderCurrentView()
-                        dialogRef.dismiss()
                     },
                     Triple(if (availableOtaRelease != null) "Update!" else "Settings", false) {
                         dialogRef.dismiss()
@@ -643,9 +641,9 @@ class MainActivity : AppCompatActivity() {
         val idx = prefs.userAvatarIndex.coerceIn(0, avatarIcons.lastIndex)
         val targets = listOf(b.ivProfileAvatar, b.ivProfilePreview)
         val d = resources.displayMetrics.density
+        val borderPx = (2f * d).toInt().coerceAtLeast(2)
+        val borderColor = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 220) else palette.primary
         targets.forEach { iv ->
-            val borderColor = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 210) else palette.primary
-            ThemeEngine.applyPillSurface(iv, palette.primary, borderColor, 999f)
             iv.clipToOutline = true
             iv.outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) {
@@ -655,14 +653,23 @@ class MainActivity : AppCompatActivity() {
             if (customUri.isNotBlank()) {
                 try {
                     iv.clearColorFilter()
-                    val strokePad = (2 * d).toInt()
-                    iv.setPadding(strokePad, strokePad, strokePad, strokePad)
+                    iv.background = null
+                    iv.setPadding(0, 0, 0, 0)
+                    iv.foreground = android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        setColor(Color.TRANSPARENT)
+                        setStroke(borderPx, borderColor)
+                    }
                     iv.setImageURI(Uri.parse(customUri))
                 } catch (_: Exception) {
+                    iv.foreground = null
+                    ThemeEngine.applyPillSurface(iv, palette.primary, borderColor, 999f)
                     iv.setImageResource(avatarIcons[idx])
                     iv.setColorFilter(Color.WHITE)
                 }
             } else {
+                iv.foreground = null
+                ThemeEngine.applyPillSurface(iv, palette.primary, borderColor, 999f)
                 val pad = if (iv == b.ivProfileAvatar) (8 * d).toInt() else (14 * d).toInt()
                 iv.setPadding(pad, pad, pad, pad)
                 iv.setImageResource(avatarIcons[idx])
@@ -919,7 +926,7 @@ class MainActivity : AppCompatActivity() {
                 updateEmptyState(hasPermission = true)
             } else {
                 b.emptyStateCard.visibility = View.GONE
-                val videoCols = if (cols > 1) cols else if (prefs.isGridView) 2 else 1
+                val videoCols = prefs.videoGridColumns.coerceIn(1, 3)
                 b.recyclerView.layoutManager = if (videoCols > 1) {
                     GridLayoutManager(this, videoCols)
                 } else {

@@ -108,6 +108,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getFloat(KEY_APP_DPI_SCALE, 1.0f).coerceIn(0.80f, 1.35f)
         set(value) = prefs.edit().putFloat(KEY_APP_DPI_SCALE, value.coerceIn(0.80f, 1.35f)).apply()
 
+    var videoGridColumns: Int
+        get() = prefs.getInt(KEY_VIDEO_GRID_COLS, if (isGridView) 2 else 1).coerceIn(1, 3)
+        set(value) = prefs.edit().putInt(KEY_VIDEO_GRID_COLS, value.coerceIn(1, 3)).apply()
+
     var isGridView: Boolean
         get() = prefs.getBoolean(KEY_GRID_VIEW, false)
         set(value) = prefs.edit().putBoolean(KEY_GRID_VIEW, value).apply()
@@ -294,6 +298,7 @@ class PreferencesManager(context: Context) {
         private const val KEY_BOTTOM_BAR_STYLE = "bottom_bar_style"
         private const val KEY_BOTTOM_BAR_BLUR = "bottom_bar_blur"
         private const val KEY_HOME_GRID_COLS = "home_grid_cols"
+        private const val KEY_VIDEO_GRID_COLS = "video_grid_cols"
         private const val KEY_PROGRESS_THICKNESS = "progress_thickness_dp"
         private const val KEY_PLAYER_SEEK_WIDTH_PCT = "player_seek_width_pct"
         private const val KEY_APP_FONT = "app_font_style"

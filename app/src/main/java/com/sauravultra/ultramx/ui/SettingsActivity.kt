@@ -152,6 +152,7 @@ class SettingsActivity : AppCompatActivity() {
             b.tvFolderStyleLabel,
             b.tvFolderSurfaceLabel,
             b.tvHomeColumnsLabel,
+            b.tvVideoColumnsLabel,
             b.tvBottomBarLabel,
             b.tvProgressThicknessLabel,
             b.tvPlayerSeekWidthLabel,
@@ -196,6 +197,7 @@ class SettingsActivity : AppCompatActivity() {
         buildFolderShapeChips(palette)
         buildFolderSurfaceChips(palette)
         buildHomeColumnChips(palette)
+        buildVideoColumnChips(palette)
         buildBottomBarStyleChips(palette)
         buildProgressThicknessChips(palette)
         buildPlayerSeekWidthChips(palette)
@@ -346,10 +348,22 @@ class SettingsActivity : AppCompatActivity() {
             val selected = prefs.homeGridColumns == cols
             val chip = makeOptionChip(label, selected, palette, matchWeight = true) {
                 prefs.homeGridColumns = cols
-                prefs.isGridView = cols > 1
                 buildHomeColumnChips(palette)
             }
             b.homeColumnsRow.addView(chip)
+        }
+    }
+
+    private fun buildVideoColumnChips(palette: ThemePalette) {
+        b.videoColumnsRow.removeAllViews()
+        listOf(1 to "1 Col", 2 to "2 Col", 3 to "3 Col").forEach { (cols, label) ->
+            val selected = prefs.videoGridColumns == cols
+            val chip = makeOptionChip(label, selected, palette, matchWeight = true) {
+                prefs.videoGridColumns = cols
+                prefs.isGridView = cols > 1
+                buildVideoColumnChips(palette)
+            }
+            b.videoColumnsRow.addView(chip)
         }
     }
 

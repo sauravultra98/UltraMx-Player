@@ -100,7 +100,7 @@
                 android:layout_height="38dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="2dp"
+                android:padding="0dp"
                 android:scaleType="centerCrop"
                 android:src="@drawable/ic_person" />
         </LinearLayout>
@@ -611,13 +611,13 @@
                 android:id="@+id/ivNavStreams"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
-                android:src="@drawable/ic_stream" />
+                android:src="@drawable/ic_palette" />
 
             <TextView
                 android:id="@+id/tvNavStreams"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/tab_streams"
+                android:text="Themes"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>

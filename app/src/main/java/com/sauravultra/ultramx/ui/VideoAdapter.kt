@@ -184,14 +184,8 @@ class VideoAdapter(
         private var fpsJob: Job? = null
 
         fun bind(video: VideoItem, pos: Int) {
-            ThemeEngine.applyFolderCardAppearance(
-                b.cardRoot,
-                palette,
-                prefs.folderShape,
-                prefs.folderSurfaceStyle,
-                prefs.folderBorderEnabled
-            )
-            ThemeEngine.attachSpringTouch(b.cardRoot, palette.isFluid || prefs.designStyle == DesignStyle.COLORFUL)
+            ThemeEngine.applyCardSurface(b.cardRoot, palette, showBorder = true)
+            ThemeEngine.attachSpringTouch(b.cardRoot, palette.isFluid)
             b.tvVideoTitle.text = video.title
             b.tvVideoTitle.setTextColor(palette.textPrimary)
 
@@ -275,14 +269,8 @@ class VideoAdapter(
         private var fpsJob: Job? = null
 
         fun bind(video: VideoItem, pos: Int) {
-            ThemeEngine.applyFolderCardAppearance(
-                b.cardRoot,
-                palette,
-                prefs.folderShape,
-                prefs.folderSurfaceStyle,
-                prefs.folderBorderEnabled
-            )
-            ThemeEngine.attachSpringTouch(b.cardRoot, palette.isFluid || prefs.designStyle == DesignStyle.COLORFUL)
+            ThemeEngine.applyCardSurface(b.cardRoot, palette, showBorder = true)
+            ThemeEngine.attachSpringTouch(b.cardRoot, palette.isFluid)
             b.tvVideoTitle.text = video.title
             b.tvVideoTitle.setTextColor(palette.textPrimary)
 
