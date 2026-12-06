@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.15.0
+- **True Display Size / Element DPI Scaling (OS-Level):** Added **Display Size / Element DPI (`50%–130%`)** alongside **Font Size Scale (`30%–130%`)**, scaling `Configuration.densityDpi` across `MainActivity`, `SettingsActivity`, and `PlayerActivity` so icons, cards, buttons, padding, and bars shrink or grow just like Android's Display Size setting.
+
 ## v1.14.0
 - **Homepage Folder Columns (1 / 2 / 3) with Live Preview:** Promoted **Homepage Folder Columns (`1 Column`, `2 Columns`, `3 Columns`)** in the **Themes** tab with a live 1/2/3-column folder preview and `RecyclerView` pool clearing so switching between list and 2/3-column folder grids applies cleanly.
 

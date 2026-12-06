@@ -108,6 +108,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getFloat(KEY_APP_DPI_SCALE, 1.0f).coerceIn(0.30f, 1.35f)
         set(value) = prefs.edit().putFloat(KEY_APP_DPI_SCALE, value.coerceIn(0.30f, 1.35f)).apply()
 
+    var appDisplayDensityScale: Float
+        get() = prefs.getFloat(KEY_APP_DISPLAY_DENSITY_SCALE, 1.0f).coerceIn(0.50f, 1.35f)
+        set(value) = prefs.edit().putFloat(KEY_APP_DISPLAY_DENSITY_SCALE, value.coerceIn(0.50f, 1.35f)).apply()
+
     var videoGridColumns: Int
         get() = prefs.getInt(KEY_VIDEO_GRID_COLS, if (isGridView) 2 else 1).coerceIn(1, 3)
         set(value) = prefs.edit().putInt(KEY_VIDEO_GRID_COLS, value.coerceIn(1, 3)).apply()
@@ -373,6 +377,7 @@ class PreferencesManager(context: Context) {
         private const val KEY_PLAYER_BOTTOM_HEIGHT_DP = "player_bottom_height_dp"
         private const val KEY_APP_FONT = "app_font_style"
         private const val KEY_APP_DPI_SCALE = "app_dpi_scale"
+        private const val KEY_APP_DISPLAY_DENSITY_SCALE = "app_display_density_scale"
         private const val KEY_ICON_PACK = "icon_pack_style"
         private const val KEY_SYS_DARK_PITCH_BLACK = "sys_dark_pitch_black"
         private const val KEY_DUAL_TONE_BLUR = "dual_tone_blur_intensity"

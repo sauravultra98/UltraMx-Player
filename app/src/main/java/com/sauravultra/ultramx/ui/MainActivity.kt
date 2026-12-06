@@ -101,9 +101,14 @@ class MainActivity : AppCompatActivity() {
     )
 
     override fun attachBaseContext(newBase: Context) {
-        val scale = UltraMxApp.instance.prefs.appDpiScale.coerceIn(0.30f, 1.35f)
+        val prefs = UltraMxApp.instance.prefs
+        val fontScale = prefs.appDpiScale.coerceIn(0.30f, 1.35f)
+        val densityScale = prefs.appDisplayDensityScale.coerceIn(0.50f, 1.35f)
         val config = Configuration(newBase.resources.configuration)
-        config.fontScale = scale
+        config.fontScale = fontScale
+        if (kotlin.math.abs(densityScale - 1.0f) > 0.01f) {
+            config.densityDpi = (newBase.resources.displayMetrics.densityDpi * densityScale).toInt().coerceAtLeast(120)
+        }
         super.attachBaseContext(newBase.createConfigurationContext(config))
     }
 
@@ -1624,9 +1629,14 @@ class MainActivity : AppCompatActivity() {
             scrollable = true
         )
 
-        val currentDpiPct = (prefs.appDpiScale * 100).toInt().coerceIn(30, 130)
-        addSeekSlider(cardFont, "Application DPI Scale", 30, 130, currentDpiPct, "%") { pct ->
+        val currentFontPct = (prefs.appDpiScale * 100).toInt().coerceIn(30, 130)
+        addSeekSlider(cardFont, "Font Size Scale (30% – 130%)", 30, 130, currentFontPct, "%") { pct ->
             prefs.appDpiScale = pct / 100f
+            recreate()
+        }
+        val currentDisplayPct = (prefs.appDisplayDensityScale * 100).toInt().coerceIn(50, 130)
+        addSeekSlider(cardFont, "Display Size / Element DPI (50% – 130%)", 50, 130, currentDisplayPct, "%") { pct ->
+            prefs.appDisplayDensityScale = pct / 100f
             recreate()
         }
 
