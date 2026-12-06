@@ -568,10 +568,10 @@ object ThemeEngine {
 
     fun applyFontRecursively(root: View, fontStyle: AppFontStyle) {
         val baseTypeface = when (fontStyle) {
-            AppFontStyle.SYSTEM -> Typeface.DEFAULT
-            AppFontStyle.ROUNDED_SANS -> Typeface.SANS_SERIF
+            AppFontStyle.DEFAULT -> Typeface.DEFAULT
+            AppFontStyle.SANS_MEDIUM -> Typeface.SANS_SERIF
             AppFontStyle.SERIF -> Typeface.SERIF
-            AppFontStyle.MONO -> Typeface.MONOSPACE
+            AppFontStyle.MONOSPACE -> Typeface.MONOSPACE
         }
         fun walk(v: View) {
             if (v is TextView) {
