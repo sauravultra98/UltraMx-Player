@@ -1114,8 +1114,8 @@ class PlayerActivity : AppCompatActivity() {
         }
         listOf(
             b.btnBack, b.btnAudio, b.btnSubtitles, b.btnPip,
-            b.btnPlayPause, b.btnRew10, b.btnFwd10, b.btnPrevVideo,
-            b.btnNextVideo, b.btnFloatRotate, b.btnFloatColor
+            b.btnRew10, b.btnFwd10, b.btnPrevVideo,
+            b.btnNextVideo, b.btnFloatColor
         ).forEach { ThemeEngine.applyIconPackToBarIcon(it, prefs.iconPackStyle) }
         val thicknessDp = prefs.progressThicknessDp
         b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(

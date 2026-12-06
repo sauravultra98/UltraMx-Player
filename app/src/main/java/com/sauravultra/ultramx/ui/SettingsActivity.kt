@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
@@ -21,6 +22,7 @@ import com.sauravultra.ultramx.data.DecoderMode
 import com.sauravultra.ultramx.data.DesignStyle
 import com.sauravultra.ultramx.data.FolderShape
 import com.sauravultra.ultramx.data.FolderSurfaceStyle
+import com.sauravultra.ultramx.data.IconPackStyle
 import com.sauravultra.ultramx.data.ThemeBrightness
 import com.sauravultra.ultramx.databinding.ActivitySettingsBinding
 import com.sauravultra.ultramx.theme.ColorPickerDialogHelper
@@ -75,6 +77,12 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
+        b.switchSysDarkPitchBlack.isChecked = prefs.systemDarkPitchBlack
+        b.switchSysDarkPitchBlack.setOnCheckedChangeListener { _, checked ->
+            prefs.systemDarkPitchBlack = checked
+            refreshThemeUi()
+        }
+
         b.switchFolderBorder.isChecked = prefs.folderBorderEnabled
         b.switchFolderBorder.setOnCheckedChangeListener { _, checked ->
             prefs.folderBorderEnabled = checked
@@ -94,6 +102,7 @@ class SettingsActivity : AppCompatActivity() {
         b.switchShowProMeta.isChecked = prefs.showVideoProMeta
         b.switchShowProMeta.setOnCheckedChangeListener { _, checked ->
             prefs.showVideoProMeta = checked
+            updateLivePreview(ThemeEngine.resolvePalette(this, prefs))
         }
 
         b.switchAutoResume.isChecked = prefs.autoResume
@@ -153,9 +162,9 @@ class SettingsActivity : AppCompatActivity() {
             b.tvFolderSurfaceLabel,
             b.tvHomeColumnsLabel,
             b.tvVideoColumnsLabel,
+            b.tvIconPackLabel,
             b.tvBottomBarLabel,
-            b.tvProgressThicknessLabel,
-            b.tvPlayerSeekWidthLabel,
+            b.tvBottomBarSurfaceLabel,
             b.tvFontStyleLabel,
             b.tvDpiScaleLabel,
             b.tvPlaybackSectionTitle,
@@ -170,6 +179,7 @@ class SettingsActivity : AppCompatActivity() {
         b.btnCustomColor.setTextColor(palette.primary)
 
         listOf(
+            b.switchSysDarkPitchBlack,
             b.switchFolderBorder,
             b.switchBottomBarBlur,
             b.switchDualToneHeader,
@@ -181,6 +191,7 @@ class SettingsActivity : AppCompatActivity() {
             b.switchAutoOta
         ).forEach { it.setTextColor(palette.textPrimary) }
 
+        b.switchSysDarkPitchBlack.isChecked = prefs.systemDarkPitchBlack
         b.switchFolderBorder.isChecked = prefs.folderBorderEnabled
         b.switchBottomBarBlur.isChecked = prefs.bottomBarBlurEnabled
         b.switchDualToneHeader.isChecked = prefs.dualToneHeaderEnabled
@@ -198,9 +209,11 @@ class SettingsActivity : AppCompatActivity() {
         buildFolderSurfaceChips(palette)
         buildHomeColumnChips(palette)
         buildVideoColumnChips(palette)
+        buildIconPackChips(palette)
         buildBottomBarStyleChips(palette)
-        buildProgressThicknessChips(palette)
-        buildPlayerSeekWidthChips(palette)
+        buildBottomBarSurfaceChips(palette)
+        buildBarIntensitiesSliders(palette)
+        buildProgressAndPlayerSliders(palette)
         buildFontStyleChips(palette)
         buildDpiScaleChips(palette)
         buildDecoderChips(palette)
@@ -381,6 +394,18 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    private fun buildIconPackChips(palette: ThemePalette) {
+        b.iconPackRow.removeAllViews()
+        IconPackStyle.entries.forEach { pack ->
+            val selected = prefs.iconPackStyle == pack
+            val chip = makeOptionChip(pack.label, selected, palette) {
+                prefs.iconPackStyle = pack
+                refreshThemeUi()
+            }
+            b.iconPackRow.addView(chip)
+        }
+    }
+
     private fun buildBottomBarStyleChips(palette: ThemePalette) {
         b.bottomBarStyleRow.removeAllViews()
         BottomBarStyle.entries.forEach { style ->
@@ -393,28 +418,101 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun buildProgressThicknessChips(palette: ThemePalette) {
-        b.progressThicknessRow.removeAllViews()
-        listOf(4 to "Thin 4dp", 8 to "Medium 8dp", 12 to "Thick 12dp").forEach { (dp, label) ->
-            val selected = prefs.progressThicknessDp == dp
-            val chip = makeOptionChip(label, selected, palette, matchWeight = true) {
-                prefs.progressThicknessDp = dp
-                refreshThemeUi()
+    private fun buildBottomBarSurfaceChips(palette: ThemePalette) {
+        b.bottomBarSurfaceRow.removeAllViews()
+        FolderSurfaceStyle.entries.forEach { surface ->
+            val selected = prefs.bottomBarSurfaceStyle == surface
+            val chip = makeOptionChip(surface.label, selected, palette, matchWeight = true) {
+                prefs.bottomBarSurfaceStyle = surface
+                buildBottomBarSurfaceChips(palette)
             }
-            b.progressThicknessRow.addView(chip)
+            b.bottomBarSurfaceRow.addView(chip)
         }
     }
 
-    private fun buildPlayerSeekWidthChips(palette: ThemePalette) {
-        b.playerSeekWidthRow.removeAllViews()
-        listOf(50, 70, 88, 100).forEach { pct ->
-            val selected = prefs.playerSeekWidthPct == pct
-            val chip = makeOptionChip("${pct}%", selected, palette, matchWeight = true) {
-                prefs.playerSeekWidthPct = pct
-                buildPlayerSeekWidthChips(palette)
-            }
-            b.playerSeekWidthRow.addView(chip)
+    private fun buildBarIntensitiesSliders(palette: ThemePalette) {
+        b.barIntensitiesContainer.removeAllViews()
+        addSeekSlider(b.barIntensitiesContainer, palette, "Dual-Tone Blur Intensity", 0, 100, prefs.dualToneBlurIntensity, "%") {
+            prefs.dualToneBlurIntensity = it
         }
+        addSeekSlider(b.barIntensitiesContainer, palette, "Dual-Tone Liquid Intensity", 0, 100, prefs.dualToneLiquidIntensity, "%") {
+            prefs.dualToneLiquidIntensity = it
+        }
+        addSeekSlider(b.barIntensitiesContainer, palette, "Bottom Bar Blur Intensity", 0, 100, prefs.bottomBarBlurIntensity, "%") {
+            prefs.bottomBarBlurIntensity = it
+        }
+        addSeekSlider(b.barIntensitiesContainer, palette, "Bottom Bar Liquid Intensity", 0, 100, prefs.bottomBarLiquidIntensity, "%") {
+            prefs.bottomBarLiquidIntensity = it
+        }
+    }
+
+    private fun buildProgressAndPlayerSliders(palette: ThemePalette) {
+        b.progressAndPlayerSlidersContainer.removeAllViews()
+        addSeekSlider(b.progressAndPlayerSlidersContainer, palette, "Global Progress Bar Thickness", 4, 14, prefs.progressThicknessDp, "dp") {
+            prefs.progressThicknessDp = it
+            updateLivePreview(palette)
+        }
+        addSeekSlider(b.progressAndPlayerSlidersContainer, palette, "Player Title Bar Width", 50, 100, prefs.playerTopBarWidthPct, "%") {
+            prefs.playerTopBarWidthPct = it
+        }
+        addSeekSlider(b.progressAndPlayerSlidersContainer, palette, "Player Seek Bar Width", 50, 100, prefs.playerSeekWidthPct, "%") {
+            prefs.playerSeekWidthPct = it
+        }
+    }
+
+    private fun addSeekSlider(
+        parent: LinearLayout,
+        palette: ThemePalette,
+        label: String,
+        minVal: Int,
+        maxVal: Int,
+        currentVal: Int,
+        unit: String,
+        onCommit: (Int) -> Unit
+    ) {
+        val d = resources.displayMetrics.density
+        val headerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (10 * d).toInt(), 0, (2 * d).toInt())
+        }
+        val tvLabel = TextView(this).apply {
+            text = label
+            textSize = 13f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textPrimary)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val tvVal = TextView(this).apply {
+            text = "$currentVal$unit"
+            textSize = 12.5f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.primary)
+        }
+        headerRow.addView(tvLabel)
+        headerRow.addView(tvVal)
+        parent.addView(headerRow)
+
+        parent.addView(SeekBar(this).apply {
+            max = (maxVal - minVal).coerceAtLeast(1)
+            progress = (currentVal - minVal).coerceIn(0, max)
+            progressDrawable = ThemeEngine.createProgressDrawable(
+                d,
+                prefs.progressThicknessDp,
+                palette.primary,
+                ColorUtils.setAlphaComponent(palette.textSecondary, 45)
+            )
+            thumbTintList = android.content.res.ColorStateList.valueOf(palette.primary)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                    tvVal.text = "${minVal + p}$unit"
+                }
+                override fun onStartTrackingTouch(s: SeekBar?) {}
+                override fun onStopTrackingTouch(s: SeekBar?) {
+                    onCommit(minVal + (s?.progress ?: 0))
+                }
+            })
+        })
     }
 
     private fun buildFontStyleChips(palette: ThemePalette) {

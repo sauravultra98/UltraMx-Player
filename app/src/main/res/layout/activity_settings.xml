@@ -345,6 +345,13 @@
                             android:orientation="horizontal" />
                     </HorizontalScrollView>
 
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchSysDarkPitchBlack"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Pitch Black when System Dark" />
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -466,6 +473,28 @@
                         android:orientation="horizontal" />
 
                     <TextView
+                        android:id="@+id/tvIconPackLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="App Icon Pack (Global)"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/iconPackRow"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
+
+                    <TextView
                         android:id="@+id/tvBottomBarLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -477,6 +506,22 @@
 
                     <LinearLayout
                         android:id="@+id/bottomBarStyleRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+
+                    <TextView
+                        android:id="@+id/tvBottomBarSurfaceLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="Bottom Bar Card Surface"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/bottomBarSurfaceRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal" />
@@ -501,6 +546,12 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="Show FPS, Size &amp; Quality Badges" />
+
+                    <LinearLayout
+                        android:id="@+id/barIntensitiesContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
                 </LinearLayout>
 
                 <!-- Progress Bar, Font & DPI Card -->
@@ -512,36 +563,11 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
-                    <TextView
-                        android:id="@+id/tvProgressThicknessLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:text="Global Progress Bar Thickness"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
                     <LinearLayout
-                        android:id="@+id/progressThicknessRow"
+                        android:id="@+id/progressAndPlayerSlidersContainer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal" />
-
-                    <TextView
-                        android:id="@+id/tvPlayerSeekWidthLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:layout_marginBottom="8dp"
-                        android:text="Player Seek Bar Width"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:id="@+id/playerSeekWidthRow"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal" />
+                        android:orientation="vertical" />
 
                     <TextView
                         android:id="@+id/tvFontStyleLabel"

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.10.0
+- **Removed Floating Auto-Rotate Icon from Player UI:** Hid `btnFloatRotate` from the player overlay so only the Display Color floating button remains (screen rotation remains available inside the Options tools sheet).
+- **Fixed Play/Pause Icon Cropping:** Added `scaleType="fitCenter"`, `18dp` padding, and `clipChildren="false"` on `centerControls` / `btnPlayPause` (plus `fitCenter` on `fabResumePlay`), and prevented icon-pack scaling from clipping the play/pause button.
+- **Full SettingsActivity Sync:** Added Pitch Black on System Dark, App Icon Pack selector, Bottom Bar Surface selector, Dual-Tone/Bottom Bar Blur & Liquid sliders, and Progress/Title/SeekBar SeekBar sliders to `SettingsActivity` as well.
+
 ## v1.9.0
 - **Icon Badge Shapes & Global Icon Packs:** Folder icon badges now support `Square` (`4dp`), `Squircle` (`14dp`), and `Round` (`circle`) shapes, plus global **Icon Packs** (`Material`, `Plumpy`, `PUI`, `Outlined`) applied across the app.
 - **Card-Based Themes Tab with Per-Section Previews:** Reorganized the Themes tab into 5 clean cards (**Theme & Colors**, **Folder & Icon Style**, **Dual-Tone Header & Bottom Bar**, **Video Card & Player Bars**, **Typography & DPI**), each with its own live preview.

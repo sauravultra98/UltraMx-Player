@@ -246,8 +246,11 @@
             android:id="@+id/centerControls"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:gravity="center"
             android:orientation="horizontal"
+            android:padding="8dp"
             app:layout_constraintBottom_toTopOf="@id/playerBottomBar"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -260,6 +263,7 @@
                 android:layout_marginEnd="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:padding="10dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_skip_prev" />
 
             <ImageButton
@@ -269,13 +273,15 @@
                 android:layout_marginEnd="14dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:padding="10dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_replay_10" />
 
             <ImageButton
                 android:id="@+id/btnPlayPause"
                 android:layout_width="68dp"
                 android:layout_height="68dp"
-                android:padding="16dp"
+                android:padding="18dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_pause" />
 
             <ImageButton
@@ -285,6 +291,7 @@
                 android:layout_marginStart="14dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:padding="10dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_forward_10" />
 
             <ImageButton
@@ -294,10 +301,11 @@
                 android:layout_marginStart="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:padding="10dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_skip_next" />
         </LinearLayout>
 
-        <!-- Separate Floating Rotate & Display Color Icons -->
+        <!-- Separate Floating Display Color Icon (Rotate removed from player UI) -->
         <LinearLayout
             android:id="@+id/floatingSideActions"
             android:layout_width="wrap_content"
@@ -315,7 +323,8 @@
                 android:layout_marginBottom="10dp"
                 android:contentDescription="Rotate screen"
                 android:padding="10dp"
-                android:src="@drawable/ic_rotate" />
+                android:src="@drawable/ic_rotate"
+                android:visibility="gone" />
 
             <ImageButton
                 android:id="@+id/btnFloatColor"
