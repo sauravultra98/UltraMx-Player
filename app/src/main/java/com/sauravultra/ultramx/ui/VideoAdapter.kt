@@ -35,11 +35,15 @@ class FolderAdapter(
     private val onFolderClick: (VideoFolder) -> Unit
 ) : ListAdapter<VideoFolder, FolderAdapter.FolderVH>(FOLDER_DIFF) {
 
+    private var lastStyleKey: String = ""
+
     fun submit(list: List<VideoFolder>, newPalette: ThemePalette) {
-        val themeChanged = palette != newPalette
+        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}"
+        val styleChanged = styleKey != lastStyleKey
+        lastStyleKey = styleKey
         palette = newPalette
         submitList(list) {
-            if (themeChanged) notifyDataSetChanged()
+            if (styleChanged) notifyDataSetChanged()
         }
     }
 
@@ -153,8 +157,12 @@ class VideoAdapter(
     private val onMoreClick: (VideoItem, View) -> Unit
 ) : ListAdapter<VideoItem, RecyclerView.ViewHolder>(VIDEO_DIFF) {
 
+    private var lastStyleKey: String = ""
+
     fun submit(list: List<VideoItem>, newPalette: ThemePalette, gridMode: Boolean) {
-        val layoutChanged = palette != newPalette || isGrid != gridMode
+        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}"
+        val layoutChanged = styleKey != lastStyleKey
+        lastStyleKey = styleKey
         palette = newPalette
         isGrid = gridMode
         submitList(list) {

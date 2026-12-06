@@ -122,9 +122,16 @@ object MediaScanner {
                         latestDateSec = list.maxOfOrNull { it.dateAddedSec } ?: 0L
                     )
                 }
-                .sortedByDescending { it.latestDateSec }
+            val sortedFolders = when (sortOrder) {
+                SortOrder.DATE_DESC -> folders.sortedByDescending { it.latestDateSec }
+                SortOrder.DATE_ASC -> folders.sortedBy { it.latestDateSec }
+                SortOrder.NAME_ASC -> folders.sortedBy { it.name.lowercase(Locale.ROOT) }
+                SortOrder.NAME_DESC -> folders.sortedByDescending { it.name.lowercase(Locale.ROOT) }
+                SortOrder.SIZE_DESC -> folders.sortedByDescending { it.totalSizeBytes }
+                SortOrder.DURATION_DESC -> folders.sortedByDescending { f -> f.videos.sumOf { it.durationMs } }
+            }
 
-            Pair(folders, sortedVideos)
+            Pair(sortedFolders, sortedVideos)
         }
 
     fun sortVideos(videos: List<VideoItem>, order: SortOrder): List<VideoItem> {

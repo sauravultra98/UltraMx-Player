@@ -233,6 +233,18 @@ class SettingsActivity : AppCompatActivity() {
         b.previewFolderTitle.setTextColor(palette.textPrimary)
         b.previewFolderSub.setTextColor(palette.textSecondary)
 
+        ThemeEngine.applyCardSurface(b.previewVideoCard, palette, showBorder = true, clickableRipple = false)
+        ThemeEngine.applyPillSurface(
+            b.previewVideoThumb,
+            ColorUtils.setAlphaComponent(palette.primary, 26),
+            palette.strokeColor,
+            10f
+        )
+        b.previewVideoThumb.setColorFilter(palette.primary)
+        b.previewVideoTitle.setTextColor(palette.textPrimary)
+        b.previewVideoMeta.setTextColor(palette.textSecondary)
+        b.previewVideoMeta.text = if (prefs.showVideoProMeta) "4K • 60fps • 1.8 GB" else "Movies 4K HDR"
+
         val d = resources.displayMetrics.density
         val thicknessDp = prefs.progressThicknessDp
         b.previewProgressBar.layoutParams = b.previewProgressBar.layoutParams.apply {

@@ -428,9 +428,9 @@ object ThemeEngine {
     ) {
         val d = view.resources.displayMetrics.density
         val cornerDp = when (shape) {
-            FolderShape.SQUIRCLE -> 22f
-            FolderShape.ROUND -> 34f
-            FolderShape.SQUARE -> 6f
+            FolderShape.SQUIRCLE -> 18f
+            FolderShape.ROUND -> 36f
+            FolderShape.SQUARE -> 2f
         }
         val radiusPx = cornerDp * d
         val baseColor = customTint ?: palette.surface

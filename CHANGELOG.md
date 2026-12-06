@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.8.0
+- **In-App Themes Tab (Bottom Tabs Always Visible):** Clicking the **Themes** bottom tab now opens the full live Theme & Layout studio right inside `MainActivity` with the bottom navigation bar remaining visible.
+- **Compact Dual Preview (Homepage Folder + Video Card):** Added a smaller, compact live preview showing both a Homepage Folder Card and an Inside-Folder Video Card + Progress Bar in both the Themes tab and Settings.
+- **Glass-Like Profile Outline:** Changed the circular profile avatar's `2dp` border from the accent color to a subtle frosted translucent white glass ring.
+- **Fixed Folder Shapes & Immediate Rebinding:** Fixed `FolderAdapter` and `VideoAdapter` style-signature tracking so `Square` (`2dp`), `Squircle` (`18dp`), and `Round` (`36dp`) shapes, surfaces, borders, and column changes rebind immediately.
+- **Fixed Homepage Folder Sorting:** `MediaScanner.scanLibrary` now sorts homepage folders by `SortOrder` (`Newest`, `Oldest`, `Name A–Z`, `Name Z–A`, `Size`, `Duration`) instead of always sorting by date.
+
 ## v1.7.0
 - **Homepage-Only Folder Shape & Surface:** Folder shape (`Squircle` / `Round` / `Square`), surface (`Solid` / `Glass` / `Neumorph`), border toggle, and `Colorful` palette now apply exclusively to homepage folder cards, keeping inside-folder video lists clean.
 - **Crisp 2dp Circular Profile Border:** Fixed red accent corner bleed on custom gallery profile photos by rendering a clean `2dp` circular border in the foreground overlay with zero background fill.
