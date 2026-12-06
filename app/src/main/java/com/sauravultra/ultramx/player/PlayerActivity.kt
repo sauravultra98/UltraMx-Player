@@ -114,11 +114,13 @@ class PlayerActivity : AppCompatActivity() {
     private var windowBrightness = -1f
     private var seekBasePosMs = 0L
     private var currentVideoSize = VideoSize(16, 9)
+    private var subtitlesEnabledByUser = false
 
     private val externalSubLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
+            subtitlesEnabledByUser = true
             extraSubtitleUris.add(uri)
             reloadMediaWithSubtitles()
             Toast.makeText(this, "Subtitle loaded", Toast.LENGTH_SHORT).show()
@@ -140,7 +142,8 @@ class PlayerActivity : AppCompatActivity() {
     private val hideControlsRunnable = Runnable {
         if (isControlsVisible && !isUserSeeking &&
             b.filterStudioSheet.visibility != View.VISIBLE &&
-            b.playerToolsSheet.visibility != View.VISIBLE
+            b.playerToolsSheet.visibility != View.VISIBLE &&
+            b.playerSelectorSheet.visibility != View.VISIBLE
         ) {
             setControlsVisible(false)
         }
@@ -313,6 +316,7 @@ class PlayerActivity : AppCompatActivity() {
                 when {
                     b.filterStudioSheet.visibility == View.VISIBLE -> b.filterStudioSheet.visibility = View.GONE
                     b.playerToolsSheet.visibility == View.VISIBLE -> b.playerToolsSheet.visibility = View.GONE
+                    b.playerSelectorSheet.visibility == View.VISIBLE -> b.playerSelectorSheet.visibility = View.GONE
                     else -> finish()
                 }
             }
@@ -430,6 +434,7 @@ class PlayerActivity : AppCompatActivity() {
         val p = PlayerHolder.getOrCreatePlayer(this, prefs.decoderMode)
         exoPlayer = p
         p.addListener(playerListener)
+        applySubtitleGate(p)
         b.btnDecoder.text = PlayerHolder.decoderMode.badge
 
         syncRenderSurfaceMode()
@@ -438,6 +443,15 @@ class PlayerActivity : AppCompatActivity() {
             loadCurrentMedia()
         } else {
             b.btnPlayPause.setImageResource(if (p.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
+        }
+    }
+
+    private fun applySubtitleGate(p: ExoPlayer) {
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitlesEnabledByUser)
+            .build()
+        if (!subtitlesEnabledByUser) {
+            b.subtitleView.setCues(emptyList())
         }
     }
 
@@ -461,6 +475,7 @@ class PlayerActivity : AppCompatActivity() {
         forceStartOver = false
 
         val item = PlayerHolder.buildMediaItem(Uri.parse(videoUriString), videoPath, extraSubtitleUris)
+        applySubtitleGate(p)
         p.setMediaItem(item, startPos)
         p.repeatMode = if (isLoopSingle) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         p.prepare()
@@ -474,6 +489,7 @@ class PlayerActivity : AppCompatActivity() {
         val pos = p.currentPosition
         val wasPlaying = p.isPlaying
         val item = PlayerHolder.buildMediaItem(Uri.parse(videoUriString), videoPath, extraSubtitleUris)
+        applySubtitleGate(p)
         p.setMediaItem(item, pos)
         p.prepare()
         p.playWhenReady = wasPlaying
@@ -481,6 +497,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun setupControls() {
         b.btnBack.setOnClickListener { finish() }
+        b.btnCloseSelector.setOnClickListener { b.playerSelectorSheet.visibility = View.GONE }
 
         b.btnPlayPause.setOnClickListener {
             val p = exoPlayer ?: return@setOnClickListener
@@ -512,22 +529,7 @@ class PlayerActivity : AppCompatActivity() {
             scheduleHideControls()
         }
 
-        b.btnDecoder.setOnClickListener {
-            val nextMode = when (PlayerHolder.decoderMode) {
-                DecoderMode.HW_PLUS -> DecoderMode.HW
-                DecoderMode.HW -> DecoderMode.SW
-                DecoderMode.SW -> DecoderMode.HW_PLUS
-            }
-            prefs.decoderMode = nextMode
-            exoPlayer?.removeListener(playerListener)
-            val newP = PlayerHolder.rebuildPlayer(applicationContext, nextMode)
-            exoPlayer = newP
-            newP.addListener(playerListener)
-            syncRenderSurfaceMode()
-            b.btnDecoder.text = nextMode.badge
-            showCenterOsd(nextMode.badge, nextMode.title)
-            scheduleHideControls()
-        }
+        b.btnDecoder.setOnClickListener { showDecoderDialog() }
 
         b.btnFilters.setOnClickListener { toggleFilterStudio() }
         b.btnFloatColor.setOnClickListener { toggleFilterStudio() }
@@ -576,6 +578,7 @@ class PlayerActivity : AppCompatActivity() {
         val show = b.playerToolsSheet.visibility != View.VISIBLE
         if (show) {
             b.filterStudioSheet.visibility = View.GONE
+            b.playerSelectorSheet.visibility = View.GONE
             setControlsVisible(false)
             rebuildToolsGrid()
             b.playerToolsSheet.visibility = View.VISIBLE
@@ -891,6 +894,7 @@ class PlayerActivity : AppCompatActivity() {
         b.filterStudioSheet.visibility = if (show) View.VISIBLE else View.GONE
         if (show) {
             b.playerToolsSheet.visibility = View.GONE
+            b.playerSelectorSheet.visibility = View.GONE
             setControlsVisible(false)
             rebuildFilterSliders()
         }
@@ -1103,6 +1107,7 @@ class PlayerActivity : AppCompatActivity() {
         ThemeEngine.applyPillSurface(b.btnPlayerTools, ColorUtils.setAlphaComponent(palette.primary, 205), Color.WHITE, 999f)
         ThemeEngine.applyPillSurface(b.playerToolsSheet, ColorUtils.setAlphaComponent(Color.parseColor("#0B1120"), 238), stroke, 22f)
         ThemeEngine.applyPillSurface(b.filterStudioSheet, ColorUtils.setAlphaComponent(Color.parseColor("#0B1120"), 238), stroke, 22f)
+        ThemeEngine.applyPillSurface(b.playerSelectorSheet, ColorUtils.setAlphaComponent(Color.parseColor("#0B1120"), 238), stroke, 22f)
         ThemeEngine.applyPillSurface(b.btnCompareOriginal, ColorUtils.setAlphaComponent(palette.primary, 190), Color.WHITE, 999f)
         ThemeEngine.applyPillSurface(b.btnResetFilters, ColorUtils.setAlphaComponent(Color.WHITE, 30), stroke, 999f)
         b.btnSaveDefaultFilter.setBackgroundColor(palette.primary)
@@ -1136,69 +1141,109 @@ class PlayerActivity : AppCompatActivity() {
         ThemeEngine.applyFontRecursively(b.controlsOverlay, prefs.appFontStyle)
     }
 
+    private fun openSelectorSheet(title: String): LinearLayout {
+        b.filterStudioSheet.visibility = View.GONE
+        b.playerToolsSheet.visibility = View.GONE
+        setControlsVisible(false)
+        b.tvSelectorTitle.text = title
+        b.selectorContentContainer.removeAllViews()
+        b.playerSelectorSheet.visibility = View.VISIBLE
+        return b.selectorContentContainer
+    }
+
+    private fun makeRadioGroupRow(
+        options: List<Pair<String, Boolean>>,
+        onSelectIndex: (Int) -> Unit
+    ): android.widget.RadioGroup {
+        val d = resources.displayMetrics.density
+        val rg = android.widget.RadioGroup(this).apply {
+            orientation = android.widget.RadioGroup.VERTICAL
+        }
+        val tint = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(palette.primary, Color.parseColor("#94A3B8"))
+        )
+        options.forEachIndexed { index, (label, isSelected) ->
+            val rb = android.widget.RadioButton(this).apply {
+                id = View.generateViewId()
+                text = label
+                textSize = 13.5f
+                setTextColor(Color.WHITE)
+                buttonTintList = tint
+                setPadding((8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt())
+                isChecked = isSelected
+                setOnClickListener { onSelectIndex(index) }
+            }
+            rg.addView(rb)
+        }
+        return rg
+    }
+
+    private fun showDecoderDialog() {
+        val container = openSelectorSheet("Decoder Mode")
+        val modes = DecoderMode.entries
+        val rg = makeRadioGroupRow(
+            modes.map { "${it.badge} — ${it.title}" to (PlayerHolder.decoderMode == it) }
+        ) { idx ->
+            val nextMode = modes[idx]
+            prefs.decoderMode = nextMode
+            exoPlayer?.removeListener(playerListener)
+            val newP = PlayerHolder.rebuildPlayer(applicationContext, nextMode)
+            exoPlayer = newP
+            newP.addListener(playerListener)
+            applySubtitleGate(newP)
+            syncRenderSurfaceMode()
+            b.btnDecoder.text = nextMode.badge
+            b.playerSelectorSheet.visibility = View.GONE
+            showCenterOsd(nextMode.badge, nextMode.title)
+        }
+        container.addView(rg)
+    }
+
     private fun showAudioAndEqDialog() {
         val p = exoPlayer ?: return
         val d = resources.displayMetrics.density
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
+        val container = openSelectorSheet("Audio & Equalizer")
 
         val audioGroups = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
         container.addView(TextView(this).apply {
-            text = "Audio Tracks"
-            textSize = 13f
+            text = "Audio Track"
+            textSize = 12f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(palette.textSecondary)
-            setPadding(0, 0, 0, (6 * d).toInt())
+            setTextColor(Color.parseColor("#94A3B8"))
+            setPadding(0, 0, 0, (4 * d).toInt())
         })
 
-        lateinit var dialogRef: androidx.appcompat.app.AlertDialog
-
         if (audioGroups.isEmpty()) {
-            container.addView(TextView(this).apply {
-                text = "Default Audio Track"
-                textSize = 13f
-                setTextColor(palette.textPrimary)
+            container.addView(makeRadioGroupRow(listOf("Default Audio Track" to true)) {
+                b.playerSelectorSheet.visibility = View.GONE
             })
         } else {
+            val trackItems = mutableListOf<Triple<String, Boolean, () -> Unit>>()
             audioGroups.forEachIndexed { gIdx, group ->
                 for (tIdx in 0 until group.length) {
                     val fmt = group.getTrackFormat(tIdx)
                     val label = fmt.label ?: fmt.language?.uppercase(Locale.US) ?: "Track ${gIdx + 1}"
                     val selected = group.isTrackSelected(tIdx)
-                    container.addView(TextView(this).apply {
-                        text = if (selected) "✓  $label" else label
-                        textSize = 13f
-                        setTextColor(if (selected) Color.WHITE else palette.textPrimary)
-                        setPadding((12 * d).toInt(), (9 * d).toInt(), (12 * d).toInt(), (9 * d).toInt())
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { bottomMargin = (6 * d).toInt() }
-                        ThemeEngine.applyPillSurface(
-                            this,
-                            if (selected) palette.primary else palette.surfaceElevated,
-                            if (selected) palette.primary else palette.strokeColor,
-                            14f,
-                            palette.primary
-                        )
-                        setOnClickListener {
-                            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-                                .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, tIdx))
-                                .build()
-                            Toast.makeText(this@PlayerActivity, "Audio: $label", Toast.LENGTH_SHORT).show()
-                            dialogRef.dismiss()
-                        }
+                    trackItems.add(Triple(label, selected) {
+                        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+                            .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, tIdx))
+                            .build()
+                        Toast.makeText(this@PlayerActivity, "Audio: $label", Toast.LENGTH_SHORT).show()
+                        b.playerSelectorSheet.visibility = View.GONE
                     })
                 }
             }
+            container.addView(makeRadioGroupRow(trackItems.map { it.first to it.second }) { idx ->
+                trackItems[idx].third.invoke()
+            })
         }
 
         container.addView(TextView(this).apply {
             text = "Equalizer Preset"
-            textSize = 13f
+            textSize = 12f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(palette.textSecondary)
+            setTextColor(Color.parseColor("#94A3B8"))
             setPadding(0, (10 * d).toInt(), 0, (6 * d).toInt())
         })
 
@@ -1209,22 +1254,22 @@ class PlayerActivity : AppCompatActivity() {
                 text = name
                 textSize = 11f
                 gravity = Gravity.CENTER
-                setTextColor(if (selected) Color.WHITE else palette.textPrimary)
-                setPadding((8 * d).toInt(), (7 * d).toInt(), (8 * d).toInt(), (7 * d).toInt())
+                setTextColor(Color.WHITE)
+                setPadding((6 * d).toInt(), (7 * d).toInt(), (6 * d).toInt(), (7 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginEnd = (4 * d).toInt()
                 }
                 ThemeEngine.applyPillSurface(
                     this,
-                    if (selected) palette.primary else palette.surfaceElevated,
-                    if (selected) palette.primary else palette.strokeColor,
+                    if (selected) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 22),
+                    if (selected) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 50),
                     12f,
                     palette.primary
                 )
                 setOnClickListener {
                     PlayerHolder.applyEqPreset(idx)
                     Toast.makeText(this@PlayerActivity, "EQ: $name", Toast.LENGTH_SHORT).show()
-                    dialogRef.dismiss()
+                    b.playerSelectorSheet.visibility = View.GONE
                 }
             })
         }
@@ -1232,19 +1277,15 @@ class PlayerActivity : AppCompatActivity() {
 
         val boostLabel = TextView(this).apply {
             text = "Software Volume Boost: ${100 + prefs.loudnessBoostPercent}%"
-            textSize = 13f
+            textSize = 12.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(palette.textPrimary)
-            setPadding(0, (12 * d).toInt(), 0, (6 * d).toInt())
+            setTextColor(Color.WHITE)
+            setPadding(0, (12 * d).toInt(), 0, (4 * d).toInt())
         }
         val boostSeek = SeekBar(this).apply {
             max = 100
             progress = prefs.loudnessBoostPercent
-            progressDrawable = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thick_pill)
-            thumb = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thumb_pill)
-            splitTrack = false
-            progressTintList = ColorStateList.valueOf(palette.primary)
-            thumbTintList = ColorStateList.valueOf(palette.secondary)
+            ThemeEngine.styleThemedSeekBar(this, palette)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, prog: Int, fromUser: Boolean) {
                     boostLabel.text = "Software Volume Boost: ${100 + prog}%"
@@ -1256,96 +1297,58 @@ class PlayerActivity : AppCompatActivity() {
         }
         container.addView(boostLabel)
         container.addView(boostSeek)
-
-        dialogRef = ThemeEngine.showStyledDialog(this, palette, "Audio & Equalizer", container, positiveText = "Done")
     }
 
     private fun showSubtitleDialog() {
         val p = exoPlayer ?: return
         val d = resources.displayMetrics.density
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-
-        lateinit var dialogRef: androidx.appcompat.app.AlertDialog
+        val container = openSelectorSheet("Subtitles")
 
         val textGroups = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
-        val noneSelected = textGroups.none { g -> (0 until g.length).any { g.isTrackSelected(it) } }
-        container.addView(TextView(this).apply {
-            text = if (noneSelected) "✓  Disable Subtitles" else "Disable Subtitles"
-            textSize = 13f
-            setTextColor(if (noneSelected) Color.WHITE else palette.textPrimary)
-            setPadding((12 * d).toInt(), (9 * d).toInt(), (12 * d).toInt(), (9 * d).toInt())
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (6 * d).toInt() }
-            ThemeEngine.applyPillSurface(
-                this,
-                if (noneSelected) palette.primary else palette.surfaceElevated,
-                if (noneSelected) palette.primary else palette.strokeColor,
-                14f,
-                palette.primary
-            )
-            setOnClickListener {
-                p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                    .build()
-                b.subtitleView.setCues(emptyList())
-                Toast.makeText(this@PlayerActivity, "Subtitles Off", Toast.LENGTH_SHORT).show()
-                dialogRef.dismiss()
-            }
+        val noneSelected = !subtitlesEnabledByUser ||
+            textGroups.none { g -> (0 until g.length).any { g.isTrackSelected(it) } }
+
+        val subOptions = mutableListOf<Triple<String, Boolean, () -> Unit>>()
+        subOptions.add(Triple("Off (Disabled)", noneSelected) {
+            subtitlesEnabledByUser = false
+            applySubtitleGate(p)
+            Toast.makeText(this@PlayerActivity, "Subtitles Off", Toast.LENGTH_SHORT).show()
+            b.playerSelectorSheet.visibility = View.GONE
         })
 
         textGroups.forEachIndexed { gIdx, group ->
             for (tIdx in 0 until group.length) {
                 val fmt = group.getTrackFormat(tIdx)
                 val label = fmt.label ?: fmt.language?.uppercase(Locale.US) ?: "Subtitle ${gIdx + 1}"
-                val selected = group.isTrackSelected(tIdx)
-                container.addView(TextView(this).apply {
-                    text = if (selected) "✓  $label" else label
-                    textSize = 13f
-                    setTextColor(if (selected) Color.WHITE else palette.textPrimary)
-                    setPadding((12 * d).toInt(), (9 * d).toInt(), (12 * d).toInt(), (9 * d).toInt())
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { bottomMargin = (6 * d).toInt() }
-                    ThemeEngine.applyPillSurface(
-                        this,
-                        if (selected) palette.primary else palette.surfaceElevated,
-                        if (selected) palette.primary else palette.strokeColor,
-                        14f,
-                        palette.primary
-                    )
-                    setOnClickListener {
-                        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-                            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                            .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, tIdx))
-                            .build()
-                        Toast.makeText(this@PlayerActivity, "Subtitle: $label", Toast.LENGTH_SHORT).show()
-                        dialogRef.dismiss()
-                    }
+                val selected = subtitlesEnabledByUser && group.isTrackSelected(tIdx)
+                subOptions.add(Triple(label, selected) {
+                    subtitlesEnabledByUser = true
+                    p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                        .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, tIdx))
+                        .build()
+                    Toast.makeText(this@PlayerActivity, "Subtitle: $label", Toast.LENGTH_SHORT).show()
+                    b.playerSelectorSheet.visibility = View.GONE
                 })
             }
         }
 
+        container.addView(makeRadioGroupRow(subOptions.map { it.first to it.second }) { idx ->
+            subOptions[idx].third.invoke()
+        })
+
         val subStyle = prefs.subtitleStyle
         val sizeLabel = TextView(this).apply {
             text = "Subtitle Size: ${subStyle.fontSizeSp.roundToInt()}sp"
-            textSize = 13f
+            textSize = 12.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(palette.textPrimary)
+            setTextColor(Color.WHITE)
             setPadding(0, (10 * d).toInt(), 0, (4 * d).toInt())
         }
         val sizeSeek = SeekBar(this).apply {
             max = 20
             progress = (subStyle.fontSizeSp.roundToInt() - 12).coerceIn(0, 20)
-            progressDrawable = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thick_pill)
-            thumb = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thumb_pill)
-            splitTrack = false
-            progressTintList = ColorStateList.valueOf(palette.primary)
-            thumbTintList = ColorStateList.valueOf(palette.secondary)
+            ThemeEngine.styleThemedSeekBar(this, palette)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, prog: Int, fromUser: Boolean) {
                     val sp = (12 + prog).toFloat()
@@ -1362,19 +1365,15 @@ class PlayerActivity : AppCompatActivity() {
 
         val delayLabel = TextView(this).apply {
             text = "Subtitle Delay: +${String.format(Locale.US, "%.1f", subtitleDelayMs / 1000f)}s"
-            textSize = 13f
+            textSize = 12.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(palette.textPrimary)
+            setTextColor(Color.WHITE)
             setPadding(0, (10 * d).toInt(), 0, (4 * d).toInt())
         }
         val delaySeek = SeekBar(this).apply {
             max = 50
             progress = (subtitleDelayMs / 100L).toInt().coerceIn(0, 50)
-            progressDrawable = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thick_pill)
-            thumb = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thumb_pill)
-            splitTrack = false
-            progressTintList = ColorStateList.valueOf(palette.primary)
-            thumbTintList = ColorStateList.valueOf(palette.secondary)
+            ThemeEngine.styleThemedSeekBar(this, palette)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, prog: Int, fromUser: Boolean) {
                     subtitleDelayMs = prog * 100L
@@ -1385,20 +1384,29 @@ class PlayerActivity : AppCompatActivity() {
             })
         }
 
+        val btnOpenExternal = TextView(this).apply {
+            text = "Open External .SRT / .VTT"
+            textSize = 12.5f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (10 * d).toInt() }
+            ThemeEngine.applyPillSurface(this, palette.primary, palette.primary, 999f)
+            setOnClickListener {
+                b.playerSelectorSheet.visibility = View.GONE
+                externalSubLauncher.launch(arrayOf("*/*"))
+            }
+        }
+
         container.addView(sizeLabel)
         container.addView(sizeSeek)
         container.addView(delayLabel)
         container.addView(delaySeek)
-
-        dialogRef = ThemeEngine.showStyledDialog(
-            context = this,
-            palette = palette,
-            title = "Subtitles",
-            bodyView = container,
-            positiveText = "Done",
-            neutralText = "Open .SRT / .VTT",
-            onNeutral = { externalSubLauncher.launch(arrayOf("*/*")) }
-        )
+        container.addView(btnOpenExternal)
     }
 
     private fun applySubtitleStyle() {

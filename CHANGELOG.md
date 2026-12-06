@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.12.0
+- **Subtitles Off Until Manually Enabled:** Subtitles are now disabled by default (`subtitlesEnabledByUser = false`) and stay disabled when switching between `HW+`, `HW`, and `SW` decoders until you manually enable a track or load an external `.srt`/`.vtt`.
+- **Android Swipe-Back Navigation Everywhere:** Removed top-left back arrow buttons (`btnBackToFolders`, `btnSettingsBack`, `btnBack`) across Home, Settings, and Player in favor of standard Android swipe-back gestures.
+- **Radio-Button Frosted Popups (Matching Color Saturation):** `HW+/HW/SW` Decoder, Audio & Equalizer, and Subtitles now open in a compact centered dark-frosted floating popup (`playerSelectorSheet`) with `RadioButton` selection matching the Color Saturation popup style.
+
 ## v1.11.0
 - **Player Bar Height & Width Sliders:** Added **Player Title Bar Height (`56–120dp`)** and **Player Bottom Bar Height (`56–120dp`)** SeekBar sliders alongside Width sliders in both the Themes tab and Settings.
 - **Crisp Themed SeekBar Sliders + DPI Progress Slider:** Fixed SeekBar track/thumb alignment with `ThemeEngine.styleThemedSeekBar` (centered track + circular white-bordered thumb) and replaced fixed DPI chips with a smooth `80%–130%` SeekBar slider.
