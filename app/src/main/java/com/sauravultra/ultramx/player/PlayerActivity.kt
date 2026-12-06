@@ -614,7 +614,8 @@ class PlayerActivity : AppCompatActivity() {
                 showCenterOsd("Aspect: ${currentAspect.label}", "100% Scale")
                 rebuildToolsGrid()
             },
-            ToolItem("Rotate", false) {
+            ToolItem("Rotate Screen", false) {
+                b.playerToolsSheet.visibility = View.GONE
                 val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                 requestedOrientation = if (isLand) {
                     ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
@@ -1108,14 +1109,15 @@ class PlayerActivity : AppCompatActivity() {
 
         b.playerTopBar.layoutParams = (b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
             matchConstraintPercentWidth = (prefs.playerTopBarWidthPct.coerceIn(50, 100) / 100f)
+            height = (prefs.playerTopBarHeightDp.coerceIn(56, 120) * d).toInt()
         }
         b.playerBottomBar.layoutParams = (b.playerBottomBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
             matchConstraintPercentWidth = (prefs.playerSeekWidthPct.coerceIn(50, 100) / 100f)
+            height = (prefs.playerBottomBarHeightDp.coerceIn(56, 120) * d).toInt()
         }
         listOf(
             b.btnBack, b.btnAudio, b.btnSubtitles, b.btnPip,
-            b.btnRew10, b.btnFwd10, b.btnPrevVideo,
-            b.btnNextVideo, b.btnFloatColor
+            b.btnRew10, b.btnFwd10, b.btnPrevVideo, b.btnNextVideo
         ).forEach { ThemeEngine.applyIconPackToBarIcon(it, prefs.iconPackStyle) }
         val thicknessDp = prefs.progressThicknessDp
         b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(

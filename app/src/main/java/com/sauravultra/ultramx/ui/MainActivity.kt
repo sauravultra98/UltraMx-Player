@@ -1194,13 +1194,7 @@ class MainActivity : AppCompatActivity() {
             val sb = SeekBar(this).apply {
                 max = (maxVal - minVal).coerceAtLeast(1)
                 progress = (currentVal - minVal).coerceIn(0, max)
-                progressDrawable = ThemeEngine.createProgressDrawable(
-                    d,
-                    prefs.progressThicknessDp,
-                    palette.primary,
-                    ColorUtils.setAlphaComponent(palette.textSecondary, 45)
-                )
-                thumbTintList = android.content.res.ColorStateList.valueOf(palette.primary)
+                ThemeEngine.styleThemedSeekBar(this, palette)
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
                         tvVal.text = "${minVal + p}$unit"
@@ -1556,8 +1550,14 @@ class MainActivity : AppCompatActivity() {
         addSeekSlider(cardVideo, "Player Title Bar Width", 50, 100, prefs.playerTopBarWidthPct, "%") {
             prefs.playerTopBarWidthPct = it; refreshAll()
         }
+        addSeekSlider(cardVideo, "Player Title Bar Height", 56, 120, prefs.playerTopBarHeightDp, "dp") {
+            prefs.playerTopBarHeightDp = it; refreshAll()
+        }
         addSeekSlider(cardVideo, "Player Seek Bar Width", 50, 100, prefs.playerSeekWidthPct, "%") {
             prefs.playerSeekWidthPct = it; refreshAll()
+        }
+        addSeekSlider(cardVideo, "Player Bottom Bar Height", 56, 120, prefs.playerBottomBarHeightDp, "dp") {
+            prefs.playerBottomBarHeightDp = it; refreshAll()
         }
 
         // CARD 5: Typography & Display DPI
@@ -1582,16 +1582,11 @@ class MainActivity : AppCompatActivity() {
             scrollable = true
         )
 
-        addSubTitle(cardFont, "Application DPI Scale")
-        addChipRow(
-            cardFont,
-            listOf(0.85f to "0.85x", 1.0f to "1.00x", 1.15f to "1.15x", 1.30f to "1.30x").map { (sc, label) ->
-                Triple(label, kotlin.math.abs(prefs.appDpiScale - sc) < 0.03f) {
-                    prefs.appDpiScale = sc
-                    recreate()
-                }
-            }
-        )
+        val currentDpiPct = (prefs.appDpiScale * 100).toInt().coerceIn(80, 130)
+        addSeekSlider(cardFont, "Application DPI Scale", 80, 130, currentDpiPct, "%") { pct ->
+            prefs.appDpiScale = pct / 100f
+            recreate()
+        }
 
         ThemeEngine.applyFontRecursively(b.themesTabContainer, prefs.appFontStyle)
     }
@@ -1694,6 +1689,9 @@ class MainActivity : AppCompatActivity() {
             if (res is OtaCheckResult.UpdateAvailable) {
                 availableOtaRelease = res.release
                 updateResumeFab()
+                if (!isFinishing && !isDestroyed) {
+                    OtaBottomSheet(this@MainActivity, res.release).show()
+                }
             }
         }
     }

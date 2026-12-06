@@ -455,8 +455,14 @@ class SettingsActivity : AppCompatActivity() {
         addSeekSlider(b.progressAndPlayerSlidersContainer, palette, "Player Title Bar Width", 50, 100, prefs.playerTopBarWidthPct, "%") {
             prefs.playerTopBarWidthPct = it
         }
+        addSeekSlider(b.progressAndPlayerSlidersContainer, palette, "Player Title Bar Height", 56, 120, prefs.playerTopBarHeightDp, "dp") {
+            prefs.playerTopBarHeightDp = it
+        }
         addSeekSlider(b.progressAndPlayerSlidersContainer, palette, "Player Seek Bar Width", 50, 100, prefs.playerSeekWidthPct, "%") {
             prefs.playerSeekWidthPct = it
+        }
+        addSeekSlider(b.progressAndPlayerSlidersContainer, palette, "Player Bottom Bar Height", 56, 120, prefs.playerBottomBarHeightDp, "dp") {
+            prefs.playerBottomBarHeightDp = it
         }
     }
 
@@ -496,13 +502,7 @@ class SettingsActivity : AppCompatActivity() {
         parent.addView(SeekBar(this).apply {
             max = (maxVal - minVal).coerceAtLeast(1)
             progress = (currentVal - minVal).coerceIn(0, max)
-            progressDrawable = ThemeEngine.createProgressDrawable(
-                d,
-                prefs.progressThicknessDp,
-                palette.primary,
-                ColorUtils.setAlphaComponent(palette.textSecondary, 45)
-            )
-            thumbTintList = android.content.res.ColorStateList.valueOf(palette.primary)
+            ThemeEngine.styleThemedSeekBar(this, palette)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
                     tvVal.text = "${minVal + p}$unit"
@@ -529,13 +529,11 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun buildDpiScaleChips(palette: ThemePalette) {
         b.dpiScaleRow.removeAllViews()
-        listOf(0.85f to "0.85x", 1.0f to "1.00x", 1.15f to "1.15x", 1.30f to "1.30x").forEach { (scale, label) ->
-            val selected = kotlin.math.abs(prefs.appDpiScale - scale) < 0.03f
-            val chip = makeOptionChip(label, selected, palette, matchWeight = true) {
-                prefs.appDpiScale = scale
-                recreate()
-            }
-            b.dpiScaleRow.addView(chip)
+        b.dpiScaleRow.orientation = LinearLayout.VERTICAL
+        val currentDpiPct = (prefs.appDpiScale * 100).toInt().coerceIn(80, 130)
+        addSeekSlider(b.dpiScaleRow, palette, "Scale (80% – 130%)", 80, 130, currentDpiPct, "%") { pct ->
+            prefs.appDpiScale = pct / 100f
+            recreate()
         }
     }
 

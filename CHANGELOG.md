@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.11.0
+- **Player Bar Height & Width Sliders:** Added **Player Title Bar Height (`56–120dp`)** and **Player Bottom Bar Height (`56–120dp`)** SeekBar sliders alongside Width sliders in both the Themes tab and Settings.
+- **Crisp Themed SeekBar Sliders + DPI Progress Slider:** Fixed SeekBar track/thumb alignment with `ThemeEngine.styleThemedSeekBar` (centered track + circular white-bordered thumb) and replaced fixed DPI chips with a smooth `80%–130%` SeekBar slider.
+- **Fixed Saturation Icon Cropping:** Added `fitCenter` scaling and container padding on `btnFloatColor` & `btnFilters` so the floating Display Color/Saturation icon never crops.
+- **Auto-Show Update Notification on Launch:** `MainActivity` now automatically displays `OtaBottomSheet` on app launch when a newer GitHub Release is available without requiring manual check.
+- **Rotate Screen Under Options:** Confirmed and polished `Rotate Screen` inside the player Options tools sheet.
+
 ## v1.10.0
 - **Removed Floating Auto-Rotate Icon from Player UI:** Hid `btnFloatRotate` from the player overlay so only the Display Color floating button remains (screen rotation remains available inside the Options tools sheet).
 - **Fixed Play/Pause Icon Cropping:** Added `scaleType="fitCenter"`, `18dp` padding, and `clipChildren="false"` on `centerControls` / `btnPlayPause` (plus `fitCenter` on `fabResumePlay`), and prevented icon-pack scaling from clipping the play/pause button.

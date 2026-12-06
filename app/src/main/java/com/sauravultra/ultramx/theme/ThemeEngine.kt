@@ -717,4 +717,31 @@ object ThemeEngine {
             setId(1, android.R.id.progress)
         }
     }
+
+    fun styleThemedSeekBar(sb: android.widget.SeekBar, palette: ThemePalette, thicknessDp: Int = 6) {
+        val d = sb.resources.displayMetrics.density
+        val trackHeightPx = (thicknessDp.coerceIn(4, 10) * d).toInt().coerceAtLeast(4)
+        val layer = createProgressDrawable(
+            d,
+            thicknessDp.coerceIn(4, 10),
+            palette.primary,
+            ColorUtils.setAlphaComponent(palette.textSecondary, 48)
+        )
+        layer.setLayerHeight(0, trackHeightPx)
+        layer.setLayerHeight(1, trackHeightPx)
+        layer.setLayerGravity(0, Gravity.CENTER_VERTICAL)
+        layer.setLayerGravity(1, Gravity.CENTER_VERTICAL)
+
+        val thumbSize = (18 * d).toInt()
+        val thumbDrawable = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setSize(thumbSize, thumbSize)
+            setColor(palette.primary)
+            setStroke((2 * d).toInt().coerceAtLeast(2), Color.WHITE)
+        }
+        sb.splitTrack = false
+        sb.progressDrawable = layer
+        sb.thumb = thumbDrawable
+        sb.setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+    }
 }

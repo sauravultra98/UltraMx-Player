@@ -211,6 +211,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Color and Saturation Filters"
                 android:padding="7dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_tune" />
 
             <ImageButton
@@ -310,8 +311,11 @@
             android:id="@+id/floatingSideActions"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="12dp"
+            android:layout_marginEnd="10dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical"
+            android:padding="6dp"
             app:layout_constraintBottom_toTopOf="@id/playerBottomBar"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@id/playerTopBar">
@@ -323,15 +327,17 @@
                 android:layout_marginBottom="10dp"
                 android:contentDescription="Rotate screen"
                 android:padding="10dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_rotate"
                 android:visibility="gone" />
 
             <ImageButton
                 android:id="@+id/btnFloatColor"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:contentDescription="Display color and saturation"
-                android:padding="10dp"
+                android:padding="11dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_palette" />
         </LinearLayout>
 

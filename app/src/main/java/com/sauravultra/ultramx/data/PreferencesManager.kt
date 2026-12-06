@@ -317,6 +317,14 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt(KEY_PLAYER_TOP_WIDTH_PCT, 100).coerceIn(50, 100)
         set(value) = prefs.edit().putInt(KEY_PLAYER_TOP_WIDTH_PCT, value.coerceIn(50, 100)).apply()
 
+    var playerTopBarHeightDp: Int
+        get() = prefs.getInt(KEY_PLAYER_TOP_HEIGHT_DP, 94).coerceIn(56, 120)
+        set(value) = prefs.edit().putInt(KEY_PLAYER_TOP_HEIGHT_DP, value.coerceIn(56, 120)).apply()
+
+    var playerBottomBarHeightDp: Int
+        get() = prefs.getInt(KEY_PLAYER_BOTTOM_HEIGHT_DP, 94).coerceIn(56, 120)
+        set(value) = prefs.edit().putInt(KEY_PLAYER_BOTTOM_HEIGHT_DP, value.coerceIn(56, 120)).apply()
+
     var showHiddenFolders: Boolean
         get() = prefs.getBoolean(KEY_SHOW_HIDDEN_FOLDERS, false)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_HIDDEN_FOLDERS, value).apply()
@@ -361,6 +369,8 @@ class PreferencesManager(context: Context) {
         private const val KEY_PROGRESS_THICKNESS = "progress_thickness_dp"
         private const val KEY_PLAYER_SEEK_WIDTH_PCT = "player_seek_width_pct"
         private const val KEY_PLAYER_TOP_WIDTH_PCT = "player_top_width_pct"
+        private const val KEY_PLAYER_TOP_HEIGHT_DP = "player_top_height_dp"
+        private const val KEY_PLAYER_BOTTOM_HEIGHT_DP = "player_bottom_height_dp"
         private const val KEY_APP_FONT = "app_font_style"
         private const val KEY_APP_DPI_SCALE = "app_dpi_scale"
         private const val KEY_ICON_PACK = "icon_pack_style"
