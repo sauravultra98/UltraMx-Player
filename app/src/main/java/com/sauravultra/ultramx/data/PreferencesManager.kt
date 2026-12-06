@@ -48,6 +48,18 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean(KEY_SHOW_VIDEO_PRO_META, true)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_VIDEO_PRO_META, value).apply()
 
+    var userProfileName: String
+        get() = prefs.getString(KEY_PROFILE_NAME, "UltraMx User") ?: "UltraMx User"
+        set(value) = prefs.edit().putString(KEY_PROFILE_NAME, value).apply()
+
+    var userAvatarIndex: Int
+        get() = prefs.getInt(KEY_AVATAR_INDEX, 0)
+        set(value) = prefs.edit().putInt(KEY_AVATAR_INDEX, value).apply()
+
+    var userAvatarUri: String
+        get() = prefs.getString(KEY_AVATAR_URI, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_AVATAR_URI, value).apply()
+
     var isGridView: Boolean
         get() = prefs.getBoolean(KEY_GRID_VIEW, false)
         set(value) = prefs.edit().putBoolean(KEY_GRID_VIEW, value).apply()
@@ -225,6 +237,9 @@ class PreferencesManager(context: Context) {
         private const val KEY_DUAL_TONE_HEADER = "dual_tone_header_enabled"
         private const val KEY_FOLDER_CARD_STYLE = "folder_card_style"
         private const val KEY_SHOW_VIDEO_PRO_META = "show_video_pro_meta"
+        private const val KEY_PROFILE_NAME = "user_profile_name"
+        private const val KEY_AVATAR_INDEX = "user_avatar_index"
+        private const val KEY_AVATAR_URI = "user_avatar_uri"
         private const val KEY_GRID_VIEW = "grid_view"
         private const val KEY_SORT_ORDER = "sort_order"
         private const val KEY_DECODER_MODE = "decoder_mode"

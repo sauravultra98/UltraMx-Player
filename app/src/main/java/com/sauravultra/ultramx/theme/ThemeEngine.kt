@@ -152,12 +152,24 @@ object ThemeEngine {
         }
     }
 
-    fun applyDualToneGlassHeader(view: View, palette: ThemePalette, enabled: Boolean) {
+    fun applyDualToneGlassHeader(
+        view: View,
+        palette: ThemePalette,
+        enabled: Boolean,
+        window: android.view.Window? = null
+    ) {
         val d = view.resources.displayMetrics.density
+        if (window != null) {
+            androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+                .isAppearanceLightStatusBars = !palette.isDark
+        }
+
         if (!enabled) {
             view.background = null
-            view.setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
+            view.setPadding(0, (4 * d).toInt(), 0, (4 * d).toInt())
             view.elevation = 0f
+            @Suppress("DEPRECATION")
+            window?.statusBarColor = palette.background
             return
         }
 
@@ -175,6 +187,9 @@ object ThemeEngine {
             stroke = ColorUtils.setAlphaComponent(palette.primary, 95)
         }
 
+        @Suppress("DEPRECATION")
+        window?.statusBarColor = toneA
+
         val radiusPx = (if (palette.isFluid) 24f else 20f) * d
         val gradient = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
@@ -184,7 +199,7 @@ object ThemeEngine {
             setStroke((1.2f * d).toInt().coerceAtLeast(1), stroke)
         }
         view.background = gradient
-        view.setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+        view.setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
         view.elevation = if (palette.isFluid) 0f else 3f * d
     }
 

@@ -1,14 +1,13 @@
 # Changelog
 
+## v1.5.0
+- Aligned `UltraMx` header padding flush with the filter chips and list cards, and moved the User Profile avatar to the top-right corner of the home header.
+- Added a **4th Bottom Tab (`About`)** with a User Profile section (customizable display name, 5 Material avatar icons, or Gallery photo picker) synced directly to the home top-right avatar, plus quick Settings & OTA access.
+- Applied the Dual-Tone Header color seamlessly to the Android status bar (`statusBarColor` + adaptive status bar icons).
+- Increased player top and bottom bar heights by 30% (`68dp`) and widened the player seekbar by 50% (`375dp`).
+
 ## v1.4.0
-- Made player bottom seekbar block compact (`wrap_content` with `250dp` thick pill seekbar) and flush with the bottom edge; made player top bar flush with the top edge.
-- Made **Display Color & Saturation** and **Player Options** popups compact centered modals (`440dp`) matching the Audio & Equalizer popup proportions.
-- Fixed black video thumbnails by extracting keyframes at 12% of video duration (3s–25s) via `MediaMetadataRetriever`.
-- Added **KMPlayer-style Quick Filter Chips** (`All`, `Watched`, `My List`, `4K / HD`, `File Explorer`) on the home page.
-- Updated home header with a circular Profile/Settings avatar on the left and a rounded **Search + Menu** pill on the right.
+- Compact flush player bars, compact centered color popup, keyframe thumbnails, KMPlayer filter chips, and profile/search header.
 
 ## v1.3.0
 - Unified all popups/dialogs under `ThemeEngine.showStyledDialog`, restored bottom tabs, added MX View/Sort/Fields sheet, and enabled decoder fallback & constant-bitrate seeking.
-
-## v1.2.0
-- Soft-UI redesign, thick pill progress bars, landscape default, 3-slider-per-page Filter Studio, separate floating Rotate & Color buttons, folder card border options, and MX Pro FPS/Quality/Size metadata.

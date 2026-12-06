@@ -49,7 +49,7 @@ import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
-    private enum class Tab { FOLDERS, VIDEOS, STREAMS }
+    private enum class Tab { FOLDERS, VIDEOS, STREAMS, ABOUT }
     private enum class QuickFilter(val label: String) {
         ALL("All"),
         WATCHED("Watched"),
@@ -73,6 +73,28 @@ class MainActivity : AppCompatActivity() {
     private lateinit var folderAdapter: FolderAdapter
     private lateinit var videoAdapter: VideoAdapter
     private lateinit var streamAdapter: StreamAdapter
+
+    private val avatarIcons = intArrayOf(
+        R.drawable.ic_person,
+        R.drawable.ic_avatar_smile,
+        R.drawable.ic_avatar_star,
+        R.drawable.ic_avatar_cinema,
+        R.drawable.ic_headphones
+    )
+
+    private val avatarPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+            }
+            prefs.userAvatarUri = uri.toString()
+            applyProfileAvatar()
+            buildAvatarPickerRow()
+        }
+    }
 
     private val mediaPermission: String
         get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -175,7 +197,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupListeners() {
         b.ivProfileAvatar.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
+            currentTab = Tab.ABOUT
+            renderCurrentView()
+            updateNavSelection()
         }
 
         val toggleSearch = View.OnClickListener {
@@ -239,6 +263,21 @@ class MainActivity : AppCompatActivity() {
             currentTab = Tab.STREAMS
             renderCurrentView()
             updateNavSelection()
+        }
+
+        b.navAbout.setOnClickListener {
+            currentTab = Tab.ABOUT
+            renderCurrentView()
+            updateNavSelection()
+        }
+
+        b.btnEditProfileName.setOnClickListener { showEditProfileNameDialog() }
+        b.btnPickAvatarPhoto.setOnClickListener { avatarPickerLauncher.launch(arrayOf("image/*")) }
+        b.btnOpenSettingsFromAbout.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        b.btnCheckOtaFromAbout.setOnClickListener {
+            OtaBottomSheet(this, availableOtaRelease).show()
         }
 
         b.btnPlayStream.setOnClickListener {
@@ -484,11 +523,10 @@ class MainActivity : AppCompatActivity() {
     private fun applyTheme() {
         palette = ThemeEngine.resolvePalette(this, prefs)
         ThemeEngine.applyRootBackground(b.rootContainer, palette)
-        ThemeEngine.applyDualToneGlassHeader(b.dualToneHeaderCard, palette, prefs.dualToneHeaderEnabled)
+        ThemeEngine.applyDualToneGlassHeader(b.dualToneHeaderCard, palette, prefs.dualToneHeaderEnabled, window)
 
         b.tvAppTitle.setTextColor(palette.textPrimary)
-        ThemeEngine.applyPillSurface(b.ivProfileAvatar, palette.primary, Color.WHITE, 999f)
-        b.ivProfileAvatar.setColorFilter(Color.WHITE)
+        applyProfileAvatar()
 
         ThemeEngine.applyPillSurface(
             b.topSearchPill,
@@ -525,6 +563,19 @@ class MainActivity : AppCompatActivity() {
             et.setHintTextColor(palette.textSecondary)
         }
 
+        ThemeEngine.applyCardSurface(b.profileCard, palette, clickableRipple = false)
+        ThemeEngine.applyCardSurface(b.aboutAppCard, palette, clickableRipple = false)
+        b.tvProfileName.text = prefs.userProfileName
+        b.tvProfileName.setTextColor(palette.textPrimary)
+        b.tvChooseAvatarLabel.setTextColor(palette.textSecondary)
+        b.tvAboutTitle.setTextColor(palette.textPrimary)
+        b.tvAboutBody.setTextColor(palette.textSecondary)
+        b.btnPickAvatarPhoto.setBackgroundColor(palette.primary)
+        b.btnCheckOtaFromAbout.setBackgroundColor(palette.primary)
+        b.btnEditProfileName.setTextColor(palette.primary)
+        b.btnOpenSettingsFromAbout.setTextColor(palette.primary)
+        buildAvatarPickerRow()
+
         ThemeEngine.applyCardSurface(b.emptyStateCard, palette, clickableRipple = false)
         b.ivEmptyIcon.setColorFilter(palette.primary)
         b.tvEmptyTitle.setTextColor(palette.textPrimary)
@@ -555,11 +606,87 @@ class MainActivity : AppCompatActivity() {
         updateResumeFab()
     }
 
+    private fun applyProfileAvatar() {
+        val customUri = prefs.userAvatarUri
+        val idx = prefs.userAvatarIndex.coerceIn(0, avatarIcons.lastIndex)
+        val targets = listOf(b.ivProfileAvatar, b.ivProfilePreview)
+        targets.forEach { iv ->
+            ThemeEngine.applyPillSurface(iv, palette.primary, Color.WHITE, 999f)
+            if (customUri.isNotBlank()) {
+                try {
+                    iv.clearColorFilter()
+                    iv.setPadding(0, 0, 0, 0)
+                    iv.setImageURI(Uri.parse(customUri))
+                } catch (_: Exception) {
+                    iv.setImageResource(avatarIcons[idx])
+                    iv.setColorFilter(Color.WHITE)
+                }
+            } else {
+                val d = resources.displayMetrics.density
+                val pad = if (iv == b.ivProfileAvatar) (7 * d).toInt() else (14 * d).toInt()
+                iv.setPadding(pad, pad, pad, pad)
+                iv.setImageResource(avatarIcons[idx])
+                iv.setColorFilter(Color.WHITE)
+            }
+        }
+    }
+
+    private fun buildAvatarPickerRow() {
+        b.avatarPickerRow.removeAllViews()
+        val d = resources.displayMetrics.density
+        avatarIcons.forEachIndexed { idx, iconRes ->
+            val selected = prefs.userAvatarUri.isBlank() && prefs.userAvatarIndex == idx
+            val iv = android.widget.ImageView(this).apply {
+                val size = (46 * d).toInt()
+                layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                    marginEnd = (10 * d).toInt()
+                }
+                setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
+                setImageResource(iconRes)
+                setColorFilter(Color.WHITE)
+                val fill = if (selected) palette.primary else palette.surfaceElevated
+                val stroke = if (selected) Color.WHITE else palette.strokeColor
+                ThemeEngine.applyPillSurface(this, fill, stroke, 999f, palette.primary)
+                if (!selected) setColorFilter(palette.textPrimary)
+                setOnClickListener {
+                    prefs.userAvatarUri = ""
+                    prefs.userAvatarIndex = idx
+                    applyProfileAvatar()
+                    buildAvatarPickerRow()
+                }
+            }
+            b.avatarPickerRow.addView(iv)
+        }
+    }
+
+    private fun showEditProfileNameDialog() {
+        val et = android.widget.EditText(this).apply {
+            setText(prefs.userProfileName)
+            setTextColor(palette.textPrimary)
+            setHintTextColor(palette.textSecondary)
+            hint = "Enter display name"
+        }
+        ThemeEngine.showStyledDialog(
+            context = this,
+            palette = palette,
+            title = "Edit Profile Name",
+            bodyView = et,
+            positiveText = "Save",
+            onPositive = {
+                val name = et.text?.toString()?.trim().orEmpty().ifBlank { "UltraMx User" }
+                prefs.userProfileName = name
+                b.tvProfileName.text = name
+            },
+            negativeText = "Cancel"
+        )
+    }
+
     private fun updateNavSelection() {
         val tabs = listOf(
             Triple(Tab.FOLDERS, b.navFolders, Pair(b.ivNavFolders, b.tvNavFolders)),
             Triple(Tab.VIDEOS, b.navVideos, Pair(b.ivNavVideos, b.tvNavVideos)),
-            Triple(Tab.STREAMS, b.navStreams, Pair(b.ivNavStreams, b.tvNavStreams))
+            Triple(Tab.STREAMS, b.navStreams, Pair(b.ivNavStreams, b.tvNavStreams)),
+            Triple(Tab.ABOUT, b.navAbout, Pair(b.ivNavAbout, b.tvNavAbout))
         )
         tabs.forEach { (tab, container, icons) ->
             val selected = currentTab == tab
@@ -583,6 +710,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderCurrentView() {
+        if (currentTab == Tab.ABOUT) {
+            b.swipeRefresh.visibility = View.GONE
+            b.emptyStateCard.visibility = View.GONE
+            b.folderHeaderBar.visibility = View.GONE
+            b.streamsContainer.visibility = View.GONE
+            b.kmQuickFilterScroll.visibility = View.GONE
+            b.aboutProfileContainer.visibility = View.VISIBLE
+            updateResumeFab()
+            return
+        }
+
+        b.aboutProfileContainer.visibility = View.GONE
+        b.kmQuickFilterScroll.visibility = View.VISIBLE
+
         if (currentTab == Tab.STREAMS) {
             b.swipeRefresh.visibility = View.GONE
             b.emptyStateCard.visibility = View.GONE
@@ -709,7 +850,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateResumeFab() {
         b.otaBadgeDot.visibility = if (availableOtaRelease != null) View.VISIBLE else View.GONE
-        b.fabResumePlay.visibility = if (currentTab != Tab.STREAMS && allVideos.isNotEmpty()) {
+        b.fabResumePlay.visibility = if (currentTab != Tab.STREAMS && currentTab != Tab.ABOUT && allVideos.isNotEmpty()) {
             View.VISIBLE
         } else {
             View.GONE

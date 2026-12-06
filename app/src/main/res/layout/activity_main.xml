@@ -6,15 +6,15 @@
     android:layout_height="match_parent"
     android:fitsSystemWindows="true">
 
-    <!-- Clean Top Header (1-Line Title + 2 Action Icons Only) -->
+    <!-- Clean Top Header (1-Line Title + Search Pill + Profile Avatar at Top-Right) -->
     <LinearLayout
         android:id="@+id/headerContainer"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="14dp"
+        android:paddingStart="16dp"
         android:paddingTop="10dp"
-        android:paddingEnd="14dp"
+        android:paddingEnd="16dp"
         android:paddingBottom="6dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -28,17 +28,6 @@
             android:orientation="horizontal"
             android:padding="10dp">
 
-            <!-- Profile / Settings Avatar Badge -->
-            <ImageView
-                android:id="@+id/ivProfileAvatar"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:layout_marginEnd="10dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:padding="7dp"
-                android:src="@drawable/ic_video" />
-
             <TextView
                 android:id="@+id/tvAppTitle"
                 android:layout_width="0dp"
@@ -49,14 +38,15 @@
                 android:maxLines="1"
                 android:singleLine="true"
                 android:text="UltraMx"
-                android:textSize="20sp"
+                android:textSize="22sp"
                 android:textStyle="bold" />
 
-            <!-- Rounded Search + Menu Pill (Image 5 Style) -->
+            <!-- Rounded Search + Menu Pill -->
             <LinearLayout
                 android:id="@+id/topSearchPill"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="8dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="10dp"
@@ -64,8 +54,8 @@
 
                 <ImageButton
                     android:id="@+id/btnSearchToggle"
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:background="@android:color/transparent"
                     android:contentDescription="Search"
                     android:padding="4dp"
@@ -76,13 +66,13 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="6dp"
                     android:text="Search"
                     android:textSize="12sp" />
 
                 <FrameLayout
-                    android:layout_width="30dp"
-                    android:layout_height="30dp">
+                    android:layout_width="28dp"
+                    android:layout_height="28dp">
 
                     <ImageButton
                         android:id="@+id/btnHeaderMenu"
@@ -103,6 +93,17 @@
                         android:visibility="gone" />
                 </FrameLayout>
             </LinearLayout>
+
+            <!-- Profile Avatar at Top-Right Corner -->
+            <ImageView
+                android:id="@+id/ivProfileAvatar"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:padding="7dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_person" />
         </LinearLayout>
 
         <!-- KMPlayer-Style Quick Filter Chips -->
@@ -375,6 +376,145 @@
             android:text="@string/open_file" />
     </LinearLayout>
 
+    <!-- 4th Tab: About & User Profile Container -->
+    <ScrollView
+        android:id="@+id/aboutProfileContainer"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:padding="16dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/bottomNavContainer"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/headerContainer">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- User Profile Card -->
+            <LinearLayout
+                android:id="@+id/profileCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <ImageView
+                    android:id="@+id/ivProfilePreview"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
+                    android:padding="14dp"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_person" />
+
+                <TextView
+                    android:id="@+id/tvProfileName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="UltraMx User"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvChooseAvatarLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="Choose Profile Icon (Shown on Home Top-Right)"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:id="@+id/avatarPickerRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center"
+                    android:orientation="horizontal" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnEditProfileName"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="42dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:text="Edit Name"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPickAvatarPhoto"
+                        android:layout_width="0dp"
+                        android:layout_height="42dp"
+                        android:layout_weight="1"
+                        android:text="Gallery Photo"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- About UltraMx Card -->
+            <LinearLayout
+                android:id="@+id/aboutAppCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:id="@+id/tvAboutTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="About UltraMx Player"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvAboutBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Modern Media3 + FFmpeg + OpenGL ES 2.0 video player with real-time saturation &amp; color grading, Material 3 &amp; ColorOS 17 Fluid themes, and built-in GitHub OTA updates."
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnOpenSettingsFromAbout"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="42dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:text="Theme &amp; Settings"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCheckOtaFromAbout"
+                        android:layout_width="0dp"
+                        android:layout_height="42dp"
+                        android:layout_weight="1"
+                        android:text="Check OTA"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
     <!-- MX Player Style Floating Resume Play Button -->
     <ImageButton
         android:id="@+id/fabResumePlay"
@@ -390,15 +530,15 @@
         app:layout_constraintBottom_toTopOf="@id/bottomNavContainer"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- Adaptive Bottom Navigation Tabs -->
+    <!-- Adaptive Bottom Navigation Tabs (4 Tabs) -->
     <LinearLayout
         android:id="@+id/bottomNavContainer"
         android:layout_width="0dp"
         android:layout_height="64dp"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingStart="10dp"
-        android:paddingEnd="10dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
@@ -474,6 +614,31 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/tab_streams"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/navAbout"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/ivNavAbout"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:src="@drawable/ic_person" />
+
+            <TextView
+                android:id="@+id/tvNavAbout"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="About"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
