@@ -73,8 +73,7 @@ object PlayerHolder {
                     .build()
             }
         }.apply {
-            // PREFER extension renderer so Jellyfin FfmpegAudioRenderer decodes DDP5.1/EAC3/AC3/DTS/TrueHD
-            // cleanly to stereo PCM while Video stays Hardware-accelerated in HW+!
+            setEnableDecoderFallback(true)
             setExtensionRendererMode(
                 if (mode == DecoderMode.HW) {
                     DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
@@ -106,12 +105,17 @@ object PlayerHolder {
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
+        val extractorsFactory = androidx.media3.extractor.DefaultExtractorsFactory()
+            .setConstantBitrateSeekingEnabled(true)
+        val mediaSourceFactory = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(context, extractorsFactory)
+
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
             .build()
 
         val exo = ExoPlayer.Builder(context, renderersFactory)
+            .setMediaSourceFactory(mediaSourceFactory)
             .setTrackSelector(trackSelector)
             .setLoadControl(loadControl)
             .setAudioAttributes(audioAttributes, true)

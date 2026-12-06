@@ -230,7 +230,20 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
 
+        private var autoSwFallbackUsed = false
+
         override fun onPlayerError(error: PlaybackException) {
+            if (!autoSwFallbackUsed && PlayerHolder.decoderMode != DecoderMode.SW) {
+                autoSwFallbackUsed = true
+                exoPlayer?.removeListener(playerListener)
+                val swPlayer = PlayerHolder.rebuildPlayer(applicationContext, DecoderMode.SW)
+                exoPlayer = swPlayer
+                swPlayer.addListener(playerListener)
+                syncRenderSurfaceMode()
+                b.btnDecoder.text = DecoderMode.SW.badge
+                showCenterOsd("SW Fallback", "Switched to Software Decoder")
+                return
+            }
             Toast.makeText(
                 this@PlayerActivity,
                 "Playback error: ${error.localizedMessage ?: error.errorCodeName}",
@@ -1070,18 +1083,25 @@ class PlayerActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding((20 * d).toInt(), (12 * d).toInt(), (20 * d).toInt(), (8 * d).toInt())
         }
 
         val audioGroups = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
         container.addView(TextView(this).apply {
             text = "Audio Tracks"
-            textSize = 14f
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(palette.textSecondary)
             setPadding(0, 0, 0, (6 * d).toInt())
         })
 
+        lateinit var dialogRef: androidx.appcompat.app.AlertDialog
+
         if (audioGroups.isEmpty()) {
-            container.addView(TextView(this).apply { text = "Default Audio Track"; textSize = 12f })
+            container.addView(TextView(this).apply {
+                text = "Default Audio Track"
+                textSize = 13f
+                setTextColor(palette.textPrimary)
+            })
         } else {
             audioGroups.forEachIndexed { gIdx, group ->
                 for (tIdx in 0 until group.length) {
@@ -1089,14 +1109,27 @@ class PlayerActivity : AppCompatActivity() {
                     val label = fmt.label ?: fmt.language?.uppercase(Locale.US) ?: "Track ${gIdx + 1}"
                     val selected = group.isTrackSelected(tIdx)
                     container.addView(TextView(this).apply {
-                        text = if (selected) "✓ $label" else label
+                        text = if (selected) "✓  $label" else label
                         textSize = 13f
-                        setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+                        setTextColor(if (selected) Color.WHITE else palette.textPrimary)
+                        setPadding((12 * d).toInt(), (9 * d).toInt(), (12 * d).toInt(), (9 * d).toInt())
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { bottomMargin = (6 * d).toInt() }
+                        ThemeEngine.applyPillSurface(
+                            this,
+                            if (selected) palette.primary else palette.surfaceElevated,
+                            if (selected) palette.primary else palette.strokeColor,
+                            14f,
+                            palette.primary
+                        )
                         setOnClickListener {
                             p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
                                 .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, tIdx))
                                 .build()
                             Toast.makeText(this@PlayerActivity, "Audio: $label", Toast.LENGTH_SHORT).show()
+                            dialogRef.dismiss()
                         }
                     })
                 }
@@ -1104,35 +1137,59 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         container.addView(TextView(this).apply {
-            text = "\nEqualizer Preset"
-            textSize = 14f
-            setPadding(0, (8 * d).toInt(), 0, (6 * d).toInt())
+            text = "Equalizer Preset"
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(palette.textSecondary)
+            setPadding(0, (10 * d).toInt(), 0, (6 * d).toInt())
         })
 
         val eqRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         PlayerHolder.eqPresetNames.forEachIndexed { idx, name ->
+            val selected = prefs.eqPresetIndex == idx
             eqRow.addView(TextView(this).apply {
                 text = name
                 textSize = 11f
-                setPadding((8 * d).toInt(), (6 * d).toInt(), (8 * d).toInt(), (6 * d).toInt())
+                gravity = Gravity.CENTER
+                setTextColor(if (selected) Color.WHITE else palette.textPrimary)
+                setPadding((8 * d).toInt(), (7 * d).toInt(), (8 * d).toInt(), (7 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = (4 * d).toInt()
+                }
+                ThemeEngine.applyPillSurface(
+                    this,
+                    if (selected) palette.primary else palette.surfaceElevated,
+                    if (selected) palette.primary else palette.strokeColor,
+                    12f,
+                    palette.primary
+                )
                 setOnClickListener {
                     PlayerHolder.applyEqPreset(idx)
                     Toast.makeText(this@PlayerActivity, "EQ: $name", Toast.LENGTH_SHORT).show()
+                    dialogRef.dismiss()
                 }
             })
         }
         container.addView(eqRow)
 
         val boostLabel = TextView(this).apply {
-            text = "\nSoftware Volume Boost: ${100 + prefs.loudnessBoostPercent}%"
-            textSize = 14f
+            text = "Software Volume Boost: ${100 + prefs.loudnessBoostPercent}%"
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(palette.textPrimary)
+            setPadding(0, (12 * d).toInt(), 0, (6 * d).toInt())
         }
         val boostSeek = SeekBar(this).apply {
             max = 100
             progress = prefs.loudnessBoostPercent
+            progressDrawable = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thick_pill)
+            thumb = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thumb_pill)
+            splitTrack = false
+            progressTintList = ColorStateList.valueOf(palette.primary)
+            thumbTintList = ColorStateList.valueOf(palette.secondary)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, prog: Int, fromUser: Boolean) {
-                    boostLabel.text = "\nSoftware Volume Boost: ${100 + prog}%"
+                    boostLabel.text = "Software Volume Boost: ${100 + prog}%"
                     if (fromUser) PlayerHolder.setLoudnessBoostPercent(prog)
                 }
                 override fun onStartTrackingTouch(s: SeekBar?) {}
@@ -1142,11 +1199,7 @@ class PlayerActivity : AppCompatActivity() {
         container.addView(boostLabel)
         container.addView(boostSeek)
 
-        AlertDialog.Builder(this)
-            .setTitle("Audio & Equalizer")
-            .setView(container)
-            .setPositiveButton("Done", null)
-            .show()
+        dialogRef = ThemeEngine.showStyledDialog(this, palette, "Audio & Equalizer", container, positiveText = "Done")
     }
 
     private fun showSubtitleDialog() {
@@ -1154,20 +1207,35 @@ class PlayerActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding((20 * d).toInt(), (12 * d).toInt(), (20 * d).toInt(), (8 * d).toInt())
         }
 
+        lateinit var dialogRef: androidx.appcompat.app.AlertDialog
+
         val textGroups = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
+        val noneSelected = textGroups.none { g -> (0 until g.length).any { g.isTrackSelected(it) } }
         container.addView(TextView(this).apply {
-            text = "Disable Subtitles"
+            text = if (noneSelected) "✓  Disable Subtitles" else "Disable Subtitles"
             textSize = 13f
-            setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt())
+            setTextColor(if (noneSelected) Color.WHITE else palette.textPrimary)
+            setPadding((12 * d).toInt(), (9 * d).toInt(), (12 * d).toInt(), (9 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (6 * d).toInt() }
+            ThemeEngine.applyPillSurface(
+                this,
+                if (noneSelected) palette.primary else palette.surfaceElevated,
+                if (noneSelected) palette.primary else palette.strokeColor,
+                14f,
+                palette.primary
+            )
             setOnClickListener {
                 p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
                     .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
                     .build()
                 b.subtitleView.setCues(emptyList())
                 Toast.makeText(this@PlayerActivity, "Subtitles Off", Toast.LENGTH_SHORT).show()
+                dialogRef.dismiss()
             }
         })
 
@@ -1177,15 +1245,28 @@ class PlayerActivity : AppCompatActivity() {
                 val label = fmt.label ?: fmt.language?.uppercase(Locale.US) ?: "Subtitle ${gIdx + 1}"
                 val selected = group.isTrackSelected(tIdx)
                 container.addView(TextView(this).apply {
-                    text = if (selected) "✓ $label" else label
+                    text = if (selected) "✓  $label" else label
                     textSize = 13f
-                    setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt())
+                    setTextColor(if (selected) Color.WHITE else palette.textPrimary)
+                    setPadding((12 * d).toInt(), (9 * d).toInt(), (12 * d).toInt(), (9 * d).toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = (6 * d).toInt() }
+                    ThemeEngine.applyPillSurface(
+                        this,
+                        if (selected) palette.primary else palette.surfaceElevated,
+                        if (selected) palette.primary else palette.strokeColor,
+                        14f,
+                        palette.primary
+                    )
                     setOnClickListener {
                         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
                             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
                             .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, tIdx))
                             .build()
                         Toast.makeText(this@PlayerActivity, "Subtitle: $label", Toast.LENGTH_SHORT).show()
+                        dialogRef.dismiss()
                     }
                 })
             }
@@ -1193,16 +1274,24 @@ class PlayerActivity : AppCompatActivity() {
 
         val subStyle = prefs.subtitleStyle
         val sizeLabel = TextView(this).apply {
-            text = "\nSubtitle Size: ${subStyle.fontSizeSp.roundToInt()}sp"
+            text = "Subtitle Size: ${subStyle.fontSizeSp.roundToInt()}sp"
             textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(palette.textPrimary)
+            setPadding(0, (10 * d).toInt(), 0, (4 * d).toInt())
         }
         val sizeSeek = SeekBar(this).apply {
             max = 20
             progress = (subStyle.fontSizeSp.roundToInt() - 12).coerceIn(0, 20)
+            progressDrawable = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thick_pill)
+            thumb = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thumb_pill)
+            splitTrack = false
+            progressTintList = ColorStateList.valueOf(palette.primary)
+            thumbTintList = ColorStateList.valueOf(palette.secondary)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, prog: Int, fromUser: Boolean) {
                     val sp = (12 + prog).toFloat()
-                    sizeLabel.text = "\nSubtitle Size: ${sp.roundToInt()}sp"
+                    sizeLabel.text = "Subtitle Size: ${sp.roundToInt()}sp"
                     if (fromUser) {
                         prefs.subtitleStyle = prefs.subtitleStyle.copy(fontSizeSp = sp)
                         applySubtitleStyle()
@@ -1214,16 +1303,24 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         val delayLabel = TextView(this).apply {
-            text = "\nSubtitle Delay: +${String.format(Locale.US, "%.1f", subtitleDelayMs / 1000f)}s"
+            text = "Subtitle Delay: +${String.format(Locale.US, "%.1f", subtitleDelayMs / 1000f)}s"
             textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(palette.textPrimary)
+            setPadding(0, (10 * d).toInt(), 0, (4 * d).toInt())
         }
         val delaySeek = SeekBar(this).apply {
             max = 50
             progress = (subtitleDelayMs / 100L).toInt().coerceIn(0, 50)
+            progressDrawable = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thick_pill)
+            thumb = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thumb_pill)
+            splitTrack = false
+            progressTintList = ColorStateList.valueOf(palette.primary)
+            thumbTintList = ColorStateList.valueOf(palette.secondary)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, prog: Int, fromUser: Boolean) {
                     subtitleDelayMs = prog * 100L
-                    delayLabel.text = "\nSubtitle Delay: +${String.format(Locale.US, "%.1f", subtitleDelayMs / 1000f)}s"
+                    delayLabel.text = "Subtitle Delay: +${String.format(Locale.US, "%.1f", subtitleDelayMs / 1000f)}s"
                 }
                 override fun onStartTrackingTouch(s: SeekBar?) {}
                 override fun onStopTrackingTouch(s: SeekBar?) {}
@@ -1235,14 +1332,15 @@ class PlayerActivity : AppCompatActivity() {
         container.addView(delayLabel)
         container.addView(delaySeek)
 
-        AlertDialog.Builder(this)
-            .setTitle("Subtitles")
-            .setView(container)
-            .setNeutralButton("Open .SRT / .VTT / .ASS") { _, _ ->
-                externalSubLauncher.launch(arrayOf("*/*"))
-            }
-            .setPositiveButton("Done", null)
-            .show()
+        dialogRef = ThemeEngine.showStyledDialog(
+            context = this,
+            palette = palette,
+            title = "Subtitles",
+            bodyView = container,
+            positiveText = "Done",
+            neutralText = "Open .SRT / .VTT",
+            onNeutral = { externalSubLauncher.launch(arrayOf("*/*")) }
+        )
     }
 
     private fun applySubtitleStyle() {
@@ -1263,41 +1361,79 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun showSpeedDialog() {
         val speeds = floatArrayOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f)
-        val labels = speeds.map { "${it}x" }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle("Playback Speed")
-            .setItems(labels) { _, which ->
-                normalSpeed = speeds[which]
-                exoPlayer?.playbackParameters = PlaybackParameters(normalSpeed)
-                showCenterOsd("Speed ${normalSpeed}x", "")
-            }
-            .show()
+        val d = resources.displayMetrics.density
+        val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        lateinit var dialogRef: androidx.appcompat.app.AlertDialog
+
+        speeds.forEach { sp ->
+            val selected = kotlin.math.abs(normalSpeed - sp) < 0.01f
+            container.addView(TextView(this).apply {
+                text = if (selected) "✓  ${sp}x" else "${sp}x"
+                textSize = 14f
+                setTextColor(if (selected) Color.WHITE else palette.textPrimary)
+                setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (6 * d).toInt() }
+                ThemeEngine.applyPillSurface(
+                    this,
+                    if (selected) palette.primary else palette.surfaceElevated,
+                    if (selected) palette.primary else palette.strokeColor,
+                    14f,
+                    palette.primary
+                )
+                setOnClickListener {
+                    normalSpeed = sp
+                    exoPlayer?.playbackParameters = PlaybackParameters(normalSpeed)
+                    showCenterOsd("Speed ${normalSpeed}x", "")
+                    dialogRef.dismiss()
+                }
+            })
+        }
+        dialogRef = ThemeEngine.showStyledDialog(this, palette, "Playback Speed", container, positiveText = "Close")
     }
 
     private fun showSleepTimerDialog() {
-        val options = arrayOf("Off", "15 minutes", "30 minutes", "45 minutes", "60 minutes", "End of Current Video")
-        AlertDialog.Builder(this)
-            .setTitle("Sleep Timer")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> {
-                        sleepTimerEndMs = 0L
-                        sleepAtVideoEnd = false
+        val options = listOf("Off", "15 minutes", "30 minutes", "45 minutes", "60 minutes", "End of Current Video")
+        val d = resources.displayMetrics.density
+        val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        lateinit var dialogRef: androidx.appcompat.app.AlertDialog
+
+        options.forEachIndexed { which, label ->
+            container.addView(TextView(this).apply {
+                text = label
+                textSize = 14f
+                setTextColor(palette.textPrimary)
+                setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (6 * d).toInt() }
+                ThemeEngine.applyPillSurface(this, palette.surfaceElevated, palette.strokeColor, 14f, palette.primary)
+                setOnClickListener {
+                    when (which) {
+                        0 -> {
+                            sleepTimerEndMs = 0L
+                            sleepAtVideoEnd = false
+                        }
+                        in 1..4 -> {
+                            val mins = listOf(15, 30, 45, 60)[which - 1]
+                            sleepAtVideoEnd = false
+                            sleepTimerEndMs = System.currentTimeMillis() + mins * 60_000L
+                            Toast.makeText(this@PlayerActivity, "Sleep timer set for $mins min", Toast.LENGTH_SHORT).show()
+                        }
+                        5 -> {
+                            sleepTimerEndMs = 0L
+                            sleepAtVideoEnd = true
+                            Toast.makeText(this@PlayerActivity, "Will pause at end of video", Toast.LENGTH_SHORT).show()
+                        }
                     }
-                    in 1..4 -> {
-                        val mins = listOf(15, 30, 45, 60)[which - 1]
-                        sleepAtVideoEnd = false
-                        sleepTimerEndMs = System.currentTimeMillis() + mins * 60_000L
-                        Toast.makeText(this, "Sleep timer set for $mins min", Toast.LENGTH_SHORT).show()
-                    }
-                    5 -> {
-                        sleepTimerEndMs = 0L
-                        sleepAtVideoEnd = true
-                        Toast.makeText(this, "Will pause at end of video", Toast.LENGTH_SHORT).show()
-                    }
+                    dialogRef.dismiss()
                 }
-            }
-            .show()
+            })
+        }
+        dialogRef = ThemeEngine.showStyledDialog(this, palette, "Sleep Timer", container, positiveText = "Close")
     }
 
     private fun showMediaInfoDialog() {
@@ -1316,11 +1452,12 @@ class PlayerActivity : AppCompatActivity() {
             Source: ${videoPath.ifBlank { videoUriString }}
         """.trimIndent()
 
-        AlertDialog.Builder(this)
-            .setTitle("Media Properties")
-            .setMessage(info)
-            .setPositiveButton("OK", null)
-            .show()
+        val tv = TextView(this).apply {
+            text = info
+            textSize = 13f
+            setTextColor(palette.textPrimary)
+        }
+        ThemeEngine.showStyledDialog(this, palette, "Media Properties", tv, positiveText = "OK")
     }
 
     private fun captureScreenshot() {

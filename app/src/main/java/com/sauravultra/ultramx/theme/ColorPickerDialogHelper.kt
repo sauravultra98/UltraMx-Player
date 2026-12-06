@@ -104,6 +104,11 @@ object ColorPickerDialogHelper {
             val sb = SeekBar(context).apply {
                 max = maxVal
                 progress = initial.coerceIn(0, maxVal)
+                progressDrawable = androidx.core.content.ContextCompat.getDrawable(context, com.sauravultra.ultramx.R.drawable.seekbar_thick_pill)
+                thumb = androidx.core.content.ContextCompat.getDrawable(context, com.sauravultra.ultramx.R.drawable.seekbar_thumb_pill)
+                splitTrack = false
+                progressTintList = android.content.res.ColorStateList.valueOf(palette.primary)
+                thumbTintList = android.content.res.ColorStateList.valueOf(palette.secondary)
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
                         if (fromUser) onSeek(p)
@@ -112,6 +117,7 @@ object ColorPickerDialogHelper {
                     override fun onStopTrackingTouch(s: SeekBar?) {}
                 })
             }
+            tv.setTextColor(palette.textPrimary)
             root.addView(tv)
             root.addView(sb)
             return sb
@@ -139,18 +145,23 @@ object ColorPickerDialogHelper {
         val dualToneSwitch = MaterialSwitch(context).apply {
             text = "Dual-Tone Glass Header Card"
             isChecked = prefs.dualToneHeaderEnabled
+            setTextColor(palette.textPrimary)
             setPadding(0, (10 * d).toInt(), 0, 0)
             setOnCheckedChangeListener { _, checked ->
                 prefs.dualToneHeaderEnabled = checked
             }
         }
         root.addView(dualToneSwitch)
+        swatchLabel.setTextColor(palette.textSecondary)
 
-        AlertDialog.Builder(context)
-            .setTitle("Multi-Color Theme Studio")
-            .setView(root)
-            .setPositiveButton("Apply") { _, _ -> onChanged() }
-            .setNegativeButton("Cancel", null)
-            .show()
+        ThemeEngine.showStyledDialog(
+            context = context,
+            palette = palette,
+            title = "Multi-Color Theme Studio",
+            bodyView = root,
+            positiveText = "Apply",
+            onPositive = { onChanged() },
+            negativeText = "Cancel"
+        )
     }
 }

@@ -1,14 +1,13 @@
 # Changelog
 
+## v1.3.0
+- Unified ALL popups and dialogs across the entire app (Subtitles, Audio & Equalizer, Speed, Sleep Timer, Media Info, View/Sort/Layout Options, Theme Color Picker, Properties, Delete) under `ThemeEngine.showStyledDialog` with matching Material 3 / ColorOS 17 surfaces, thick pill sliders, and zero clipping.
+- Shortened player bottom seekbar width by 30% with thick pill styling.
+- Restored bottom navigation tabs (`Folders`, `Videos`, `Streams`) on Home, removed top count tiles, and added an MX-style **View Mode / Layout / Sort / Fields** options sheet.
+- Improved video format & codec compatibility by enabling `setEnableDecoderFallback(true)`, `DefaultExtractorsFactory.setConstantBitrateSeekingEnabled(true)`, automatic HW-to-SW fallback on playback errors, and single-threaded FPS metadata probing.
+
 ## v1.2.0
-- Redesigned Home UI with a clean Soft-UI 3-tile Dashboard (`Folders`, `Videos`, `Streams`), single-line `UltraMx` header with 2 clean icons (`Search` & `Menu`), and an MX Player-style floating Resume Play button (removed top last-played banner).
-- Added thick pill-shaped progress bars & sliders across video cards, player seekbar, Filter Studio, and OTA updater.
-- Defaulted video playback orientation to Landscape, and added separate floating **Rotate** and **Display Color** buttons on the player screen.
-- Redesigned Color & Saturation Studio into a swipeable `ViewPager2` with 3 sliders per page (3 pages total).
-- Added **Folder Card Style** options (*Card + Border*, *Card without Border*, *Flat List*) and **MX Pro Video Metadata** (*Quality, FPS, File Size*) on the home screen.
+- Soft-UI redesign, thick pill progress bars, landscape default, 3-slider-per-page Filter Studio, separate floating Rotate & Color buttons, folder card border options, and MX Pro FPS/Quality/Size metadata.
 
 ## v1.1.0
 - Zero-copy Hardware `SurfaceView` 4K pipeline + Jellyfin Media3 FFmpeg audio (`DDP5.1.Atmos`, `E-AC-3`, `AC-3`, `DTS`, `TrueHD`), Multi-Color Theme Studio, Dual-Tone Glass Header Card, and single **Options** player menu.
-
-## v1.0.0
-- Initial release of UltraMx Player.

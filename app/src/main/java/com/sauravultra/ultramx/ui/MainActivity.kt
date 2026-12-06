@@ -11,19 +11,22 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.PopupMenu
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.sauravultra.ultramx.R
 import com.sauravultra.ultramx.UltraMxApp
 import com.sauravultra.ultramx.data.DesignStyle
@@ -131,7 +134,6 @@ class MainActivity : AppCompatActivity() {
             onDelete = { entry ->
                 prefs.removeRecentStream(entry.url)
                 streamAdapter.submit(prefs.getRecentStreams(), palette)
-                updateDashboardCounts()
             }
         )
 
@@ -176,9 +178,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        b.btnHeaderMenu.setOnClickListener { anchor ->
-            showHeaderMenu(anchor)
-        }
+        b.btnHeaderMenu.setOnClickListener { showViewOptionsSheet() }
 
         b.btnClearSearch.setOnClickListener {
             b.etSearch.setText("")
@@ -207,24 +207,24 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        b.tileFolders.setOnClickListener {
+        b.navFolders.setOnClickListener {
             currentTab = Tab.FOLDERS
             activeFolder = null
             renderCurrentView()
-            updateTileSelection()
+            updateNavSelection()
         }
 
-        b.tileVideos.setOnClickListener {
+        b.navVideos.setOnClickListener {
             currentTab = Tab.VIDEOS
             activeFolder = null
             renderCurrentView()
-            updateTileSelection()
+            updateNavSelection()
         }
 
-        b.tileStreams.setOnClickListener {
+        b.navStreams.setOnClickListener {
             currentTab = Tab.STREAMS
             renderCurrentView()
-            updateTileSelection()
+            updateNavSelection()
         }
 
         b.btnPlayStream.setOnClickListener {
@@ -236,7 +236,6 @@ class MainActivity : AppCompatActivity() {
             val title = b.etStreamTitle.text?.toString()?.trim().orEmpty().ifBlank { url }
             prefs.addRecentStream(title, url)
             streamAdapter.submit(prefs.getRecentStreams(), palette)
-            updateDashboardCounts()
             launchPlayerUri(Uri.parse(url), title)
         }
 
@@ -263,67 +262,163 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showHeaderMenu(anchor: View) {
-        val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, 1, 0, if (prefs.isGridView) "Switch to List View" else "Switch to Grid View")
-        popup.menu.add(0, 2, 1, "Sort Videos (${prefs.sortOrder.label})")
-        popup.menu.add(0, 3, 2, "Folder Style (${prefs.folderCardStyle.label})")
-        popup.menu.add(0, 4, 3, "Theme Colors & Dual-Tone")
-        popup.menu.add(0, 5, 4, if (palette.isFluid) "Switch to Material 3" else "Switch to ColorOS 17 Fluid")
-        if (availableOtaRelease != null) {
-            popup.menu.add(0, 6, 5, "Update Ready: v${availableOtaRelease!!.versionName}")
+    private fun showViewOptionsSheet() {
+        val d = resources.displayMetrics.density
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
         }
-        popup.menu.add(0, 7, 6, "Settings & OTA")
 
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                1 -> {
-                    prefs.isGridView = !prefs.isGridView
-                    renderCurrentView()
-                }
-                2 -> showSortDialog()
-                3 -> showFolderStyleDialog()
-                4 -> ColorPickerDialogHelper.showThemeColorDialog(this, prefs) {
-                    applyTheme()
-                    renderCurrentView()
-                }
-                5 -> {
-                    prefs.designStyle = if (palette.isFluid) DesignStyle.MATERIAL_3 else DesignStyle.COLOROS_17_FLUID
-                    applyTheme()
-                    renderCurrentView()
-                }
-                6 -> OtaBottomSheet(this, availableOtaRelease).show()
-                7 -> startActivity(Intent(this, SettingsActivity::class.java))
-            }
-            true
+        fun addSectionTitle(text: String) {
+            root.addView(TextView(this).apply {
+                this.text = text
+                textSize = 13f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(palette.textSecondary)
+                setPadding(0, (10 * d).toInt(), 0, (6 * d).toInt())
+            })
         }
-        popup.show()
-    }
 
-    private fun showSortDialog() {
-        val orders = SortOrder.entries
-        val labels = orders.map { it.label }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle("Sort Videos")
-            .setSingleChoiceItems(labels, orders.indexOf(prefs.sortOrder)) { dialog, which ->
-                prefs.sortOrder = orders[which]
-                dialog.dismiss()
-                loadLibrary()
+        fun makeGridRow(items: List<Triple<String, Boolean, () -> Unit>>): LinearLayout {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
             }
-            .show()
-    }
+            items.forEach { (label, selected, onClick) ->
+                val chip = TextView(this).apply {
+                    text = label
+                    textSize = 12f
+                    gravity = Gravity.CENTER
+                    setPadding((8 * d).toInt(), (9 * d).toInt(), (8 * d).toInt(), (9 * d).toInt())
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginEnd = (6 * d).toInt()
+                    }
+                    val fill = if (selected) palette.primary else palette.surfaceElevated
+                    val stroke = if (selected) palette.primary else palette.strokeColor
+                    ThemeEngine.applyPillSurface(this, fill, stroke, 14f, palette.primary)
+                    setTextColor(if (selected) Color.WHITE else palette.textPrimary)
+                    setOnClickListener { onClick() }
+                }
+                row.addView(chip)
+            }
+            return row
+        }
 
-    private fun showFolderStyleDialog() {
-        val styles = FolderCardStyle.entries
-        val labels = styles.map { it.label }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle("Folder Card Style")
-            .setSingleChoiceItems(labels, styles.indexOf(prefs.folderCardStyle)) { dialog, which ->
-                prefs.folderCardStyle = styles[which]
-                dialog.dismiss()
+        lateinit var dialogRef: androidx.appcompat.app.AlertDialog
+
+        addSectionTitle("View Mode & Layout")
+        root.addView(
+            makeGridRow(
+                listOf(
+                    Triple("Folders", currentTab == Tab.FOLDERS) {
+                        currentTab = Tab.FOLDERS
+                        activeFolder = null
+                        updateNavSelection()
+                        renderCurrentView()
+                        dialogRef.dismiss()
+                    },
+                    Triple("All Files", currentTab == Tab.VIDEOS) {
+                        currentTab = Tab.VIDEOS
+                        activeFolder = null
+                        updateNavSelection()
+                        renderCurrentView()
+                        dialogRef.dismiss()
+                    },
+                    Triple("List", !prefs.isGridView) {
+                        prefs.isGridView = false
+                        renderCurrentView()
+                        dialogRef.dismiss()
+                    },
+                    Triple("Grid", prefs.isGridView) {
+                        prefs.isGridView = true
+                        renderCurrentView()
+                        dialogRef.dismiss()
+                    }
+                )
+            )
+        )
+
+        addSectionTitle("Sort By")
+        root.addView(
+            makeGridRow(
+                listOf(
+                    Triple("Newest", prefs.sortOrder == SortOrder.DATE_DESC) {
+                        prefs.sortOrder = SortOrder.DATE_DESC
+                        loadLibrary()
+                        dialogRef.dismiss()
+                    },
+                    Triple("Name A–Z", prefs.sortOrder == SortOrder.NAME_ASC) {
+                        prefs.sortOrder = SortOrder.NAME_ASC
+                        loadLibrary()
+                        dialogRef.dismiss()
+                    },
+                    Triple("Size", prefs.sortOrder == SortOrder.SIZE_DESC) {
+                        prefs.sortOrder = SortOrder.SIZE_DESC
+                        loadLibrary()
+                        dialogRef.dismiss()
+                    },
+                    Triple("Duration", prefs.sortOrder == SortOrder.DURATION_DESC) {
+                        prefs.sortOrder = SortOrder.DURATION_DESC
+                        loadLibrary()
+                        dialogRef.dismiss()
+                    }
+                )
+            )
+        )
+
+        addSectionTitle("Folder Card Style")
+        root.addView(
+            makeGridRow(
+                FolderCardStyle.entries.map { style ->
+                    Triple(style.label, prefs.folderCardStyle == style) {
+                        prefs.folderCardStyle = style
+                        renderCurrentView()
+                        dialogRef.dismiss()
+                    }
+                }
+            )
+        )
+
+        addSectionTitle("Fields & Theme")
+        root.addView(MaterialSwitch(this).apply {
+            text = "Show FPS, Quality & Size Badges"
+            isChecked = prefs.showVideoProMeta
+            setTextColor(palette.textPrimary)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.showVideoProMeta = checked
                 renderCurrentView()
             }
-            .show()
+        })
+
+        root.addView(
+            makeGridRow(
+                listOf(
+                    Triple("Colors", false) {
+                        dialogRef.dismiss()
+                        ColorPickerDialogHelper.showThemeColorDialog(this, prefs) {
+                            applyTheme()
+                            renderCurrentView()
+                        }
+                    },
+                    Triple(if (palette.isFluid) "Material 3" else "ColorOS 17", false) {
+                        prefs.designStyle = if (palette.isFluid) DesignStyle.MATERIAL_3 else DesignStyle.COLOROS_17_FLUID
+                        applyTheme()
+                        renderCurrentView()
+                        dialogRef.dismiss()
+                    },
+                    Triple(if (availableOtaRelease != null) "Update!" else "Settings", false) {
+                        dialogRef.dismiss()
+                        startActivity(Intent(this, SettingsActivity::class.java))
+                    }
+                )
+            )
+        )
+
+        dialogRef = ThemeEngine.showStyledDialog(
+            context = this,
+            palette = palette,
+            title = "View, Sort & Options",
+            bodyView = root,
+            positiveText = "Done"
+        )
     }
 
     private fun setupBackNavigation() {
@@ -367,16 +462,9 @@ class MainActivity : AppCompatActivity() {
                 activeFolder = folders.firstOrNull { it.bucketId == activeFolder?.bucketId }
             }
             b.swipeRefresh.isRefreshing = false
-            updateDashboardCounts()
             renderCurrentView()
             updateResumeFab()
         }
-    }
-
-    private fun updateDashboardCounts() {
-        b.tvTileFoldersCount.text = allFolders.size.toString()
-        b.tvTileVideosCount.text = allVideos.size.toString()
-        b.tvTileStreamsCount.text = prefs.getRecentStreams().size.toString()
     }
 
     private fun applyTheme() {
@@ -418,36 +506,51 @@ class MainActivity : AppCompatActivity() {
         ThemeEngine.applyPillSurface(b.fabResumePlay, palette.primary, Color.WHITE, 999f)
         ThemeEngine.attachSpringTouch(b.fabResumePlay, palette.isFluid)
 
-        updateDashboardCounts()
-        updateTileSelection()
+        // Adaptive Bottom Dock
+        val d = resources.displayMetrics.density
+        val lp = b.bottomNavContainer.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+        if (palette.isFluid) {
+            lp.marginStart = (18 * d).toInt()
+            lp.marginEnd = (18 * d).toInt()
+            lp.bottomMargin = (14 * d).toInt()
+            ThemeEngine.applyCardSurface(b.bottomNavContainer, palette, cornerDp = 999f, elevated = true, clickableRipple = false)
+        } else {
+            lp.marginStart = 0
+            lp.marginEnd = 0
+            lp.bottomMargin = 0
+            b.bottomNavContainer.setBackgroundColor(palette.surfaceElevated)
+            b.bottomNavContainer.elevation = 8f * d
+        }
+        b.bottomNavContainer.layoutParams = lp
+
+        updateNavSelection()
         updateResumeFab()
     }
 
-    private fun updateTileSelection() {
-        val tiles = listOf(
-            Triple(Tab.FOLDERS, b.tileFolders, Pair(b.tvTileFoldersTitle, b.tvTileFoldersCount) to palette.primary),
-            Triple(Tab.VIDEOS, b.tileVideos, Pair(b.tvTileVideosTitle, b.tvTileVideosCount) to Color.parseColor("#10B981")),
-            Triple(Tab.STREAMS, b.tileStreams, Pair(b.tvTileStreamsTitle, b.tvTileStreamsCount) to Color.parseColor("#F59E0B"))
+    private fun updateNavSelection() {
+        val tabs = listOf(
+            Triple(Tab.FOLDERS, b.navFolders, Pair(b.ivNavFolders, b.tvNavFolders)),
+            Triple(Tab.VIDEOS, b.navVideos, Pair(b.ivNavVideos, b.tvNavVideos)),
+            Triple(Tab.STREAMS, b.navStreams, Pair(b.ivNavStreams, b.tvNavStreams))
         )
-        tiles.forEach { (tab, card, pair) ->
-            val (labels, badgeColor) = pair
-            val (titleTv, countTv) = labels
+        tabs.forEach { (tab, container, icons) ->
             val selected = currentTab == tab
-            ThemeEngine.applyCardSurface(
-                card,
-                palette,
-                cornerDp = 22f,
-                elevated = selected,
-                showBorder = selected || prefs.folderCardStyle == FolderCardStyle.CARD_BORDER
-            )
-            ThemeEngine.attachSpringTouch(card, palette.isFluid)
-            titleTv.setTextColor(if (selected) badgeColor else palette.textSecondary)
-            ThemeEngine.applyPillSurface(
-                countTv,
-                badgeColor,
-                ColorUtils.setAlphaComponent(Color.WHITE, if (selected) 160 else 70),
-                cornerDp = 16f
-            )
+            val (iv, tv) = icons
+            val color = if (selected) palette.primary else palette.textSecondary
+            iv.setColorFilter(color)
+            tv.setTextColor(color)
+            if (selected) {
+                ThemeEngine.applyPillSurface(
+                    container,
+                    ColorUtils.setAlphaComponent(palette.primary, if (palette.isDark) 42 else 28),
+                    Color.TRANSPARENT,
+                    cornerDp = 999f,
+                    rippleTint = palette.primary
+                )
+            } else {
+                container.background = null
+            }
+            ThemeEngine.attachSpringTouch(container, palette.isFluid)
         }
     }
 
@@ -596,11 +699,12 @@ class MainActivity : AppCompatActivity() {
             Type: ${video.mimeType}
             Path: ${video.path.ifBlank { video.uriString }}
         """.trimIndent()
-        AlertDialog.Builder(this)
-            .setTitle("Video Properties")
-            .setMessage(details)
-            .setPositiveButton("OK", null)
-            .show()
+        val tv = TextView(this).apply {
+            text = details
+            textSize = 13f
+            setTextColor(palette.textPrimary)
+        }
+        ThemeEngine.showStyledDialog(this, palette, "Video Properties", tv, positiveText = "OK")
     }
 
     private fun deleteVideo(video: VideoItem) {
@@ -609,19 +713,27 @@ class MainActivity : AppCompatActivity() {
             val pending = MediaStore.createDeleteRequest(contentResolver, listOf(uri))
             deleteRequestLauncher.launch(IntentSenderRequest.Builder(pending.intentSender).build())
         } else {
-            AlertDialog.Builder(this)
-                .setTitle("Delete Video?")
-                .setMessage(video.displayName)
-                .setPositiveButton("Delete") { _, _ ->
+            val tv = TextView(this).apply {
+                text = "Permanently delete ${video.displayName}?"
+                textSize = 13f
+                setTextColor(palette.textPrimary)
+            }
+            ThemeEngine.showStyledDialog(
+                context = this,
+                palette = palette,
+                title = "Delete Video",
+                bodyView = tv,
+                positiveText = "Delete",
+                onPositive = {
                     try {
                         contentResolver.delete(uri, null, null)
                         loadLibrary()
                     } catch (e: Exception) {
                         Toast.makeText(this, e.localizedMessage ?: "Delete failed", Toast.LENGTH_SHORT).show()
                     }
-                }
-                .setNegativeButton("Cancel", null)
-                .show()
+                },
+                negativeText = "Cancel"
+            )
         }
     }
 

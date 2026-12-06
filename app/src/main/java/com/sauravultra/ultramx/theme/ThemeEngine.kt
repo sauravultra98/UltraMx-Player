@@ -289,4 +289,101 @@ object ThemeEngine {
             start()
         }
     }
+
+    fun showStyledDialog(
+        context: Context,
+        palette: ThemePalette,
+        title: String,
+        bodyView: View,
+        positiveText: String = "Done",
+        onPositive: (() -> Unit)? = null,
+        neutralText: String? = null,
+        onNeutral: (() -> Unit)? = null,
+        negativeText: String? = null
+    ): androidx.appcompat.app.AlertDialog {
+        val d = context.resources.displayMetrics.density
+        val container = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding((18 * d).toInt(), (18 * d).toInt(), (18 * d).toInt(), (14 * d).toInt())
+        }
+        applyCardSurface(container, palette, cornerDp = 24f, elevated = true, clickableRipple = false)
+
+        val titleTv = android.widget.TextView(context).apply {
+            text = title
+            textSize = 17f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textPrimary)
+            setPadding(0, 0, 0, (10 * d).toInt())
+        }
+        container.addView(titleTv)
+
+        val scroll = android.widget.ScrollView(context).apply {
+            isVerticalScrollBarEnabled = false
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { weight = 1f }
+            addView(bodyView)
+        }
+        container.addView(scroll)
+
+        val btnRow = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.END
+            setPadding(0, (14 * d).toInt(), 0, 0)
+        }
+
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(context)
+            .setView(container)
+            .create()
+
+        dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+
+        fun addActionBtn(label: String, isPrimary: Boolean, onClick: () -> Unit) {
+            val btn = android.widget.TextView(context).apply {
+                text = label
+                textSize = 13f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                gravity = android.view.Gravity.CENTER
+                setPadding((16 * d).toInt(), (9 * d).toInt(), (16 * d).toInt(), (9 * d).toInt())
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = (8 * d).toInt() }
+                if (isPrimary) {
+                    setTextColor(Color.WHITE)
+                    applyPillSurface(this, palette.primary, palette.primary, 999f)
+                } else {
+                    setTextColor(palette.primary)
+                    applyPillSurface(
+                        this,
+                        ColorUtils.setAlphaComponent(palette.primary, 28),
+                        ColorUtils.setAlphaComponent(palette.primary, 70),
+                        999f,
+                        palette.primary
+                    )
+                }
+                setOnClickListener { onClick() }
+            }
+            btnRow.addView(btn)
+        }
+
+        if (negativeText != null) {
+            addActionBtn(negativeText, false) { dialog.dismiss() }
+        }
+        if (neutralText != null) {
+            addActionBtn(neutralText, false) {
+                dialog.dismiss()
+                onNeutral?.invoke()
+            }
+        }
+        addActionBtn(positiveText, true) {
+            onPositive?.invoke()
+            dialog.dismiss()
+        }
+
+        container.addView(btnRow)
+        dialog.show()
+        return dialog
+    }
 }

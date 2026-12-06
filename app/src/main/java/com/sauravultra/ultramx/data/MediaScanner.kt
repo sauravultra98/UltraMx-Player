@@ -163,10 +163,13 @@ object MediaScanner {
 
     private val fpsCache = java.util.concurrent.ConcurrentHashMap<Long, Int>()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val fpsDispatcher = Dispatchers.IO.limitedParallelism(1)
+
     suspend fun loadVideoFps(context: Context, video: VideoItem): Int {
         if (video.id <= 0L) return 0
         fpsCache[video.id]?.let { return it }
-        return withContext(thumbDispatcher) {
+        return withContext(fpsDispatcher) {
             fpsCache[video.id]?.let { return@withContext it }
             var fps = 0
             val extractor = android.media.MediaExtractor()
