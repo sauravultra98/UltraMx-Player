@@ -181,7 +181,7 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
-    private val playerListener = object : Player.Listener {
+    private val playerListener: Player.Listener = object : Player.Listener {
         override fun onVideoSizeChanged(videoSize: VideoSize) {
             if (videoSize.width > 0 && videoSize.height > 0) {
                 currentVideoSize = videoSize
