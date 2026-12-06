@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.13.0
+- **UltraMx Header Pill:** Styled the `UltraMx` title badge in the homepage header as a matching rounded pill alongside the Search pill.
+- **Fixed Folder Back Navigation:** Pressing or swiping Back from inside a folder (or any non-home tab) now returns cleanly to the app homepage (`Tab.FOLDERS`) instead of closing the app.
+- **100% Volume Cap & Compact Popups:** Capped player volume swipe & dialog slider to `0–100%` (instead of `200%`) and made all centered player popups (`playerSelectorSheet`, `playerToolsSheet`, `filterStudioSheet`) more compact.
+- **Minimum DPI Scale Lowered to 30%:** Updated the Application DPI Scale slider and `attachBaseContext` bounds to `30%–130%` (`0.30f–1.35f`).
+
 ## v1.12.0
 - **Subtitles Off Until Manually Enabled:** Subtitles are now disabled by default (`subtitlesEnabledByUser = false`) and stay disabled when switching between `HW+`, `HW`, and `SW` decoders until you manually enable a track or load an external `.srt`/`.vtt`.
 - **Android Swipe-Back Navigation Everywhere:** Removed top-left back arrow buttons (`btnBackToFolders`, `btnSettingsBack`, `btnBack`) across Home, Settings, and Player in favor of standard Android swipe-back gestures.

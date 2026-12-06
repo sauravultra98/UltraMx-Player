@@ -105,8 +105,8 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putString(KEY_APP_FONT, value.name).apply()
 
     var appDpiScale: Float
-        get() = prefs.getFloat(KEY_APP_DPI_SCALE, 1.0f).coerceIn(0.80f, 1.35f)
-        set(value) = prefs.edit().putFloat(KEY_APP_DPI_SCALE, value.coerceIn(0.80f, 1.35f)).apply()
+        get() = prefs.getFloat(KEY_APP_DPI_SCALE, 1.0f).coerceIn(0.30f, 1.35f)
+        set(value) = prefs.edit().putFloat(KEY_APP_DPI_SCALE, value.coerceIn(0.30f, 1.35f)).apply()
 
     var videoGridColumns: Int
         get() = prefs.getInt(KEY_VIDEO_GRID_COLS, if (isGridView) 2 else 1).coerceIn(1, 3)

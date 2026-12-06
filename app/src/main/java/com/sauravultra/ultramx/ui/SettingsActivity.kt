@@ -36,7 +36,7 @@ class SettingsActivity : AppCompatActivity() {
     private var activeTabIsTheming = true
 
     override fun attachBaseContext(newBase: Context) {
-        val scale = UltraMxApp.instance.prefs.appDpiScale.coerceIn(0.8f, 1.35f)
+        val scale = UltraMxApp.instance.prefs.appDpiScale.coerceIn(0.30f, 1.35f)
         val config = Configuration(newBase.resources.configuration)
         config.fontScale = scale
         super.attachBaseContext(newBase.createConfigurationContext(config))
@@ -530,8 +530,8 @@ class SettingsActivity : AppCompatActivity() {
     private fun buildDpiScaleChips(palette: ThemePalette) {
         b.dpiScaleRow.removeAllViews()
         b.dpiScaleRow.orientation = LinearLayout.VERTICAL
-        val currentDpiPct = (prefs.appDpiScale * 100).toInt().coerceIn(80, 130)
-        addSeekSlider(b.dpiScaleRow, palette, "Scale (80% – 130%)", 80, 130, currentDpiPct, "%") { pct ->
+        val currentDpiPct = (prefs.appDpiScale * 100).toInt().coerceIn(30, 130)
+        addSeekSlider(b.dpiScaleRow, palette, "Scale (30% – 130%)", 30, 130, currentDpiPct, "%") { pct ->
             prefs.appDpiScale = pct / 100f
             recreate()
         }

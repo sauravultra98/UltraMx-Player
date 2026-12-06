@@ -407,12 +407,12 @@
     <!-- Compact Centered Player Tools & Screen Options Panel -->
     <LinearLayout
         android:id="@+id/playerToolsSheet"
-        android:layout_width="440dp"
+        android:layout_width="340dp"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:layout_margin="16dp"
+        android:layout_margin="12dp"
         android:orientation="vertical"
-        android:padding="14dp"
+        android:padding="12dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -427,15 +427,15 @@
                 android:layout_weight="1"
                 android:text="Player Controls &amp; Screen Options"
                 android:textColor="@android:color/white"
-                android:textSize="15sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <ImageButton
                 android:id="@+id/btnCloseTools"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:padding="6dp"
+                android:padding="5dp"
                 android:src="@drawable/ic_close" />
         </LinearLayout>
 
@@ -443,7 +443,7 @@
             android:id="@+id/toolsGrid"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:columnCount="3"
             android:useDefaultMargins="true" />
     </LinearLayout>
@@ -451,12 +451,12 @@
     <!-- Compact Centered Swipeable 3-Slider-Per-Page Color Filter Studio -->
     <LinearLayout
         android:id="@+id/filterStudioSheet"
-        android:layout_width="440dp"
+        android:layout_width="340dp"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:layout_margin="16dp"
+        android:layout_margin="12dp"
         android:orientation="vertical"
-        android:padding="14dp"
+        android:padding="12dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -555,11 +555,11 @@
     <!-- Compact Centered Decoder / Audio / Subtitle Popup (Same Style as Color Saturation) -->
     <LinearLayout
         android:id="@+id/playerSelectorSheet"
-        android:layout_width="380dp"
+        android:layout_width="310dp"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:orientation="vertical"
-        android:padding="14dp"
+        android:padding="12dp"
         android:visibility="gone">
 
         <LinearLayout

@@ -101,7 +101,7 @@ class MainActivity : AppCompatActivity() {
     )
 
     override fun attachBaseContext(newBase: Context) {
-        val scale = UltraMxApp.instance.prefs.appDpiScale.coerceIn(0.8f, 1.35f)
+        val scale = UltraMxApp.instance.prefs.appDpiScale.coerceIn(0.30f, 1.35f)
         val config = Configuration(newBase.resources.configuration)
         config.fontScale = scale
         super.attachBaseContext(newBase.createConfigurationContext(config))
@@ -531,17 +531,28 @@ class MainActivity : AppCompatActivity() {
     private fun setupBackNavigation() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (b.searchBarCard.visibility == View.VISIBLE) {
-                    b.searchBarCard.visibility = View.GONE
-                    searchQuery = ""
-                    b.etSearch.setText("")
-                    renderCurrentView()
-                } else if (currentTab == Tab.FOLDERS && activeFolder != null) {
-                    activeFolder = null
-                    renderCurrentView()
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
+                when {
+                    b.searchBarCard.visibility == View.VISIBLE -> {
+                        b.searchBarCard.visibility = View.GONE
+                        searchQuery = ""
+                        b.etSearch.setText("")
+                        renderCurrentView()
+                    }
+                    activeFolder != null -> {
+                        activeFolder = null
+                        currentTab = Tab.FOLDERS
+                        renderCurrentView()
+                        updateNavSelection()
+                    }
+                    currentTab != Tab.FOLDERS -> {
+                        currentTab = Tab.FOLDERS
+                        renderCurrentView()
+                        updateNavSelection()
+                    }
+                    else -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
                 }
             }
         })
@@ -588,6 +599,13 @@ class MainActivity : AppCompatActivity() {
         )
 
         b.tvAppTitle.setTextColor(palette.textPrimary)
+        ThemeEngine.applyPillSurface(
+            b.tvAppTitle,
+            ColorUtils.setAlphaComponent(palette.surfaceElevated, if (palette.isDark) 210 else 235),
+            palette.strokeColor,
+            999f,
+            palette.primary
+        )
         applyProfileAvatar()
 
         ThemeEngine.applyPillSurface(
@@ -1582,8 +1600,8 @@ class MainActivity : AppCompatActivity() {
             scrollable = true
         )
 
-        val currentDpiPct = (prefs.appDpiScale * 100).toInt().coerceIn(80, 130)
-        addSeekSlider(cardFont, "Application DPI Scale", 80, 130, currentDpiPct, "%") { pct ->
+        val currentDpiPct = (prefs.appDpiScale * 100).toInt().coerceIn(30, 130)
+        addSeekSlider(cardFont, "Application DPI Scale", 30, 130, currentDpiPct, "%") { pct ->
             prefs.appDpiScale = pct / 100f
             recreate()
         }

@@ -256,7 +256,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     override fun attachBaseContext(newBase: Context) {
-        val scale = UltraMxApp.instance.prefs.appDpiScale.coerceIn(0.8f, 1.35f)
+        val scale = UltraMxApp.instance.prefs.appDpiScale.coerceIn(0.30f, 1.35f)
         val config = Configuration(newBase.resources.configuration)
         config.fontScale = scale
         super.attachBaseContext(newBase.createConfigurationContext(config))
@@ -792,28 +792,17 @@ class PlayerActivity : AppCompatActivity() {
 
                 override fun onVolumeStart(): Float {
                     val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-                    val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max
-                    val boost = prefs.loudnessBoostPercent / 100f
-                    return (cur + boost) / 2.0f
+                    return audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max
                 }
 
                 override fun onVolumeDelta(startValue: Float, deltaFraction: Float) {
-                    val combined = (startValue + deltaFraction * 0.8f).coerceIn(0f, 1.0f)
+                    val sysFrac = (startValue + deltaFraction * 0.8f).coerceIn(0f, 1f)
                     val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-                    if (combined <= 0.5f) {
-                        val sysFrac = combined * 2.0f
-                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, (sysFrac * maxVol).roundToInt(), 0)
-                        PlayerHolder.setLoudnessBoostPercent(0)
-                        val pct = (sysFrac * 100).roundToInt()
-                        prefs.lastPlayerVolumePct = pct
-                        showVerticalOsd(R.drawable.ic_volume, "$pct%", pct / 2)
-                    } else {
-                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, maxVol, 0)
-                        val boostPct = ((combined - 0.5f) * 200f).roundToInt().coerceIn(0, 100)
-                        PlayerHolder.setLoudnessBoostPercent(boostPct)
-                        prefs.lastPlayerVolumePct = 100 + boostPct
-                        showVerticalOsd(R.drawable.ic_volume, "${100 + boostPct}%", (100 + boostPct) / 2)
-                    }
+                    audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, (sysFrac * maxVol).roundToInt(), 0)
+                    PlayerHolder.setLoudnessBoostPercent(0)
+                    val pct = (sysFrac * 100).roundToInt()
+                    prefs.lastPlayerVolumePct = pct
+                    showVerticalOsd(R.drawable.ic_volume, "$pct%", pct)
                 }
 
                 override fun onSeekStart() {
@@ -1275,28 +1264,34 @@ class PlayerActivity : AppCompatActivity() {
         }
         container.addView(eqRow)
 
-        val boostLabel = TextView(this).apply {
-            text = "Software Volume Boost: ${100 + prefs.loudnessBoostPercent}%"
-            textSize = 12.5f
+        val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val curPct = ((audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f) / maxVol).roundToInt().coerceIn(0, 100)
+        val volLabel = TextView(this).apply {
+            text = "Audio Volume: $curPct%"
+            textSize = 12f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
-            setPadding(0, (12 * d).toInt(), 0, (4 * d).toInt())
+            setPadding(0, (10 * d).toInt(), 0, (4 * d).toInt())
         }
-        val boostSeek = SeekBar(this).apply {
+        val volSeek = SeekBar(this).apply {
             max = 100
-            progress = prefs.loudnessBoostPercent
+            progress = curPct
             ThemeEngine.styleThemedSeekBar(this, palette)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, prog: Int, fromUser: Boolean) {
-                    boostLabel.text = "Software Volume Boost: ${100 + prog}%"
-                    if (fromUser) PlayerHolder.setLoudnessBoostPercent(prog)
+                    volLabel.text = "Audio Volume: $prog%"
+                    if (fromUser) {
+                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, ((prog / 100f) * maxVol).roundToInt(), 0)
+                        PlayerHolder.setLoudnessBoostPercent(0)
+                        prefs.lastPlayerVolumePct = prog
+                    }
                 }
                 override fun onStartTrackingTouch(s: SeekBar?) {}
                 override fun onStopTrackingTouch(s: SeekBar?) {}
             })
         }
-        container.addView(boostLabel)
-        container.addView(boostSeek)
+        container.addView(volLabel)
+        container.addView(volSeek)
     }
 
     private fun showSubtitleDialog() {
