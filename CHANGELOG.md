@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.16.0
+- **Move & Copy Videos Between Folders:** Added **Copy to Folder** and **Move to Folder** actions to the video context menu, allowing you to transfer videos into any existing folder or create a new folder in `Movies/` with full Android 10+ Scoped Storage (`MediaStore` + `createDeleteRequest`) and legacy Android 8–9 support.
+
 ## v1.15.0
 - **True Display Size / Element DPI Scaling (OS-Level):** Added **Display Size / Element DPI (`50%–130%`)** alongside **Font Size Scale (`30%–130%`)**, scaling `Configuration.densityDpi` across `MainActivity`, `SettingsActivity`, and `PlayerActivity` so icons, cards, buttons, padding, and bars shrink or grow just like Android's Display Size setting.
 

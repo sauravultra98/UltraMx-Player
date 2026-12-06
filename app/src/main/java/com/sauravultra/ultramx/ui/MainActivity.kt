@@ -1756,6 +1756,8 @@ class MainActivity : AppCompatActivity() {
         popup.menu.add(0, 4, 3, "Properties")
         popup.menu.add(0, 5, 4, "Share")
         popup.menu.add(0, 6, 5, "Delete")
+        popup.menu.add(0, 7, 6, "Copy to Folder")
+        popup.menu.add(0, 8, 7, "Move to Folder")
         popup.setOnMenuItemClickListener { item ->
             val list = currentDisplayedVideos()
             val idx = list.indexOfFirst { it.uriString == video.uriString }.coerceAtLeast(0)
@@ -1776,10 +1778,157 @@ class MainActivity : AppCompatActivity() {
                     startActivity(Intent.createChooser(share, "Share Video"))
                 }
                 6 -> deleteVideo(video)
+                7 -> showFolderPickerDialog(video, isMove = false)
+                8 -> showFolderPickerDialog(video, isMove = true)
             }
             true
         }
         popup.show()
+    }
+
+    private fun showFolderPickerDialog(video: VideoItem, isMove: Boolean) {
+        val d = resources.displayMetrics.density
+        val targetFolders = allFolders.filter { it.name != video.folderName }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val subtitle = TextView(this).apply {
+            text = "${if (isMove) "Move" else "Copy"} \"${video.displayName}\" to:"
+            textSize = 13f
+            setTextColor(palette.textSecondary)
+            setPadding(0, 0, 0, (10 * d).toInt())
+        }
+        container.addView(subtitle)
+
+        val radioGroup = android.widget.RadioGroup(this).apply {
+            orientation = android.widget.RadioGroup.VERTICAL
+        }
+        val tintList = android.content.res.ColorStateList.valueOf(palette.accent)
+        val folderIndexByRadioId = mutableMapOf<Int, VideoFolder>()
+
+        targetFolders.forEach { folder ->
+            val rb = android.widget.RadioButton(this).apply {
+                id = View.generateViewId()
+                text = "${folder.name} (${folder.videos.size})"
+                textSize = 14f
+                setTextColor(palette.textPrimary)
+                buttonTintList = tintList
+                setPadding((6 * d).toInt(), (8 * d).toInt(), 0, (8 * d).toInt())
+            }
+            folderIndexByRadioId[rb.id] = folder
+            radioGroup.addView(rb)
+        }
+
+        val newFolderRb = android.widget.RadioButton(this).apply {
+            id = View.generateViewId()
+            text = "+ Create New Folder"
+            textSize = 14f
+            setTextColor(palette.accent)
+            buttonTintList = tintList
+            setPadding((6 * d).toInt(), (8 * d).toInt(), 0, (8 * d).toInt())
+        }
+        radioGroup.addView(newFolderRb)
+        container.addView(radioGroup)
+
+        val newFolderInput = android.widget.EditText(this).apply {
+            hint = "New folder name (in Movies/)"
+            textSize = 14f
+            setTextColor(palette.textPrimary)
+            setHintTextColor(palette.textSecondary)
+            setSingleLine(true)
+            setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
+            visibility = if (targetFolders.isEmpty()) View.VISIBLE else View.GONE
+        }
+        container.addView(newFolderInput)
+
+        radioGroup.setOnCheckedChangeListener { _, checkedId ->
+            newFolderInput.visibility = if (checkedId == newFolderRb.id) View.VISIBLE else View.GONE
+        }
+
+        if (targetFolders.isNotEmpty()) {
+            radioGroup.check(folderIndexByRadioId.keys.first())
+        } else {
+            radioGroup.check(newFolderRb.id)
+        }
+
+        ThemeEngine.showStyledDialog(
+            context = this,
+            palette = palette,
+            title = if (isMove) "Move Video" else "Copy Video",
+            bodyView = container,
+            positiveText = if (isMove) "Move" else "Copy",
+            onPositive = {
+                val checkedId = radioGroup.checkedRadioButtonId
+                if (checkedId == newFolderRb.id) {
+                    val rawName = newFolderInput.text.toString().trim()
+                        .replace("/", "_")
+                        .replace("\\", "_")
+                    if (rawName.isBlank()) {
+                        Toast.makeText(this, "Please enter a folder name", Toast.LENGTH_SHORT).show()
+                    } else {
+                        val moviesDir = android.os.Environment.getExternalStoragePublicDirectory(
+                            android.os.Environment.DIRECTORY_MOVIES
+                        )
+                        val targetPath = File(moviesDir, rawName).absolutePath
+                        executeVideoTransfer(video, targetPath, rawName, isMove)
+                    }
+                } else {
+                    val folder = folderIndexByRadioId[checkedId]
+                    if (folder != null) {
+                        executeVideoTransfer(video, folder.path, folder.name, isMove)
+                    }
+                }
+            },
+            negativeText = "Cancel"
+        )
+    }
+
+    private fun executeVideoTransfer(
+        video: VideoItem,
+        targetFolderPath: String,
+        targetFolderName: String,
+        isMove: Boolean
+    ) {
+        Toast.makeText(
+            this,
+            "${if (isMove) "Moving" else "Copying"} ${video.displayName}...",
+            Toast.LENGTH_SHORT
+        ).show()
+        lifecycleScope.launch {
+            val result = MediaScanner.copyOrMoveVideo(
+                this@MainActivity,
+                video,
+                targetFolderPath,
+                targetFolderName,
+                isMove
+            )
+            if (result.success) {
+                val pendingUri = result.pendingDeleteUri
+                if (isMove && pendingUri != null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        val pending = MediaStore.createDeleteRequest(contentResolver, listOf(pendingUri))
+                        deleteRequestLauncher.launch(IntentSenderRequest.Builder(pending.intentSender).build())
+                    } else {
+                        try {
+                            contentResolver.delete(pendingUri, null, null)
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+                Toast.makeText(
+                    this@MainActivity,
+                    "${if (isMove) "Moved" else "Copied"} to $targetFolderName",
+                    Toast.LENGTH_SHORT
+                ).show()
+                loadLibrary()
+            } else {
+                Toast.makeText(
+                    this@MainActivity,
+                    result.errorMessage ?: "Transfer failed",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
     private fun showPropertiesDialog(video: VideoItem) {

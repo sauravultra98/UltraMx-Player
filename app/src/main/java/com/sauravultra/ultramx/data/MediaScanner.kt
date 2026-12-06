@@ -1,11 +1,14 @@
 package com.sauravultra.ultramx.data
 
 import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
+import android.media.MediaScannerConnection
 import android.media.ThumbnailUtils
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
@@ -271,5 +274,120 @@ object MediaScanner {
         if (mb < 1024.0) return String.format(Locale.US, "%.1f MB", mb)
         val gb = mb / 1024.0
         return String.format(Locale.US, "%.2f GB", gb)
+    }
+
+    data class TransferResult(
+        val success: Boolean,
+        val pendingDeleteUri: Uri? = null,
+        val errorMessage: String? = null
+    )
+
+    suspend fun copyOrMoveVideo(
+        context: Context,
+        video: VideoItem,
+        targetFolderPath: String,
+        targetFolderName: String,
+        isMove: Boolean
+    ): TransferResult = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val srcUri = Uri.parse(video.uriString)
+        val fileName = video.displayName.ifBlank { "${video.title}.mp4" }
+        val mime = video.mimeType.ifBlank { "video/mp4" }
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val relPath = buildRelativePath(targetFolderPath, targetFolderName)
+                val values = ContentValues().apply {
+                    put(MediaStore.Video.Media.DISPLAY_NAME, fileName)
+                    put(MediaStore.Video.Media.MIME_TYPE, mime)
+                    put(MediaStore.Video.Media.RELATIVE_PATH, relPath)
+                    put(MediaStore.Video.Media.IS_PENDING, 1)
+                }
+                val destUri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
+                    ?: return@withContext TransferResult(false, errorMessage = "Failed to create destination file")
+
+                try {
+                    resolver.openInputStream(srcUri)?.use { input ->
+                        resolver.openOutputStream(destUri)?.use { output ->
+                            input.copyTo(output, bufferSize = 64 * 1024)
+                        } ?: return@withContext TransferResult(false, errorMessage = "Could not open destination stream")
+                    } ?: return@withContext TransferResult(false, errorMessage = "Could not read source video")
+
+                    val doneValues = ContentValues().apply {
+                        put(MediaStore.Video.Media.IS_PENDING, 0)
+                    }
+                    resolver.update(destUri, doneValues, null, null)
+                } catch (e: Exception) {
+                    runCatching { resolver.delete(destUri, null, null) }
+                    return@withContext TransferResult(false, errorMessage = e.localizedMessage)
+                }
+
+                if (isMove) {
+                    return@withContext try {
+                        val deleted = resolver.delete(srcUri, null, null)
+                        if (deleted > 0) {
+                            TransferResult(true)
+                        } else {
+                            TransferResult(true, pendingDeleteUri = srcUri)
+                        }
+                    } catch (_: SecurityException) {
+                        TransferResult(true, pendingDeleteUri = srcUri)
+                    }
+                }
+                TransferResult(true)
+            } else {
+                val destDir = if (targetFolderPath.isNotBlank()) {
+                    File(targetFolderPath)
+                } else {
+                    File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), targetFolderName)
+                }
+                if (!destDir.exists()) destDir.mkdirs()
+                var destFile = File(destDir, fileName)
+                if (destFile.exists()) {
+                    val base = destFile.nameWithoutExtension
+                    val ext = destFile.extension
+                    destFile = File(destDir, "${base}_${System.currentTimeMillis()}.$ext")
+                }
+                val srcFile = File(video.path)
+                if (srcFile.exists()) {
+                    srcFile.inputStream().use { input ->
+                        destFile.outputStream().use { output ->
+                            input.copyTo(output, bufferSize = 64 * 1024)
+                        }
+                    }
+                    if (isMove) {
+                        srcFile.delete()
+                        runCatching { resolver.delete(srcUri, null, null) }
+                    }
+                } else {
+                    resolver.openInputStream(srcUri)?.use { input ->
+                        destFile.outputStream().use { output ->
+                            input.copyTo(output, bufferSize = 64 * 1024)
+                        }
+                    }
+                    if (isMove) {
+                        runCatching { resolver.delete(srcUri, null, null) }
+                    }
+                }
+                MediaScannerConnection.scanFile(context, arrayOf(destFile.absolutePath), arrayOf(mime), null)
+                TransferResult(true)
+            }
+        } catch (e: Exception) {
+            TransferResult(false, errorMessage = e.localizedMessage)
+        }
+    }
+
+    private fun buildRelativePath(targetFolderPath: String, targetFolderName: String): String {
+        val marker = "/storage/emulated/0/"
+        val idx = targetFolderPath.indexOf(marker)
+        val raw = if (idx >= 0) {
+            targetFolderPath.substring(idx + marker.length).trim('/')
+        } else {
+            "${Environment.DIRECTORY_MOVIES}/$targetFolderName".trim('/')
+        }
+        val top = raw.substringBefore('/').lowercase(Locale.ROOT)
+        val allowedRoots = setOf("movies", "dcim", "pictures", "download", "documents")
+        val normalized = if (top in allowedRoots) raw else "${Environment.DIRECTORY_MOVIES}/$targetFolderName"
+        return "$normalized/"
     }
 }
