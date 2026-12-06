@@ -161,6 +161,37 @@ object MediaScanner {
         }
     }
 
+    private val fpsCache = java.util.concurrent.ConcurrentHashMap<Long, Int>()
+
+    suspend fun loadVideoFps(context: Context, video: VideoItem): Int {
+        if (video.id <= 0L) return 0
+        fpsCache[video.id]?.let { return it }
+        return withContext(thumbDispatcher) {
+            fpsCache[video.id]?.let { return@withContext it }
+            var fps = 0
+            val extractor = android.media.MediaExtractor()
+            try {
+                extractor.setDataSource(context, Uri.parse(video.uriString), null)
+                for (i in 0 until extractor.trackCount) {
+                    val fmt = extractor.getTrackFormat(i)
+                    val mime = fmt.getString(android.media.MediaFormat.KEY_MIME) ?: ""
+                    if (mime.startsWith("video/") && fmt.containsKey(android.media.MediaFormat.KEY_FRAME_RATE)) {
+                        fps = fmt.getInteger(android.media.MediaFormat.KEY_FRAME_RATE)
+                        break
+                    }
+                }
+            } catch (_: Exception) {
+            } finally {
+                try {
+                    extractor.release()
+                } catch (_: Exception) {
+                }
+            }
+            fpsCache[video.id] = fps
+            fps
+        }
+    }
+
     fun findSidecarSubtitles(videoPath: String): List<File> {
         if (videoPath.isBlank()) return emptyList()
         val videoFile = File(videoPath)

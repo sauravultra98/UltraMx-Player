@@ -104,6 +104,12 @@ enum class SortOrder(val label: String) {
     DURATION_DESC("Longest Duration")
 }
 
+enum class FolderCardStyle(val label: String) {
+    CARD_BORDER("Card + Border"),
+    CARD_BORDERLESS("Card (No Border)"),
+    FLAT_ROW("Flat List")
+}
+
 data class VideoItem(
     val id: Long,
     val title: String,

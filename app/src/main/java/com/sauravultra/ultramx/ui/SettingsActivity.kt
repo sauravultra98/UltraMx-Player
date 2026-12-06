@@ -52,6 +52,11 @@ class SettingsActivity : AppCompatActivity() {
             prefs.dualToneHeaderEnabled = checked
         }
 
+        b.switchShowProMeta.isChecked = prefs.showVideoProMeta
+        b.switchShowProMeta.setOnCheckedChangeListener { _, checked ->
+            prefs.showVideoProMeta = checked
+        }
+
         b.switchAutoResume.isChecked = prefs.autoResume
         b.switchAutoResume.setOnCheckedChangeListener { _, checked -> prefs.autoResume = checked }
 
@@ -90,6 +95,7 @@ class SettingsActivity : AppCompatActivity() {
         b.tvThemeSectionSub.setTextColor(palette.textSecondary)
         b.tvBrightnessLabel.setTextColor(palette.textPrimary)
         b.tvAccentLabel.setTextColor(palette.textPrimary)
+        b.tvFolderStyleLabel.setTextColor(palette.textPrimary)
         b.tvPlaybackSectionTitle.setTextColor(palette.textPrimary)
         b.tvDecoderLabel.setTextColor(palette.textPrimary)
         b.tvDoubleTapLabel.setTextColor(palette.textPrimary)
@@ -99,6 +105,7 @@ class SettingsActivity : AppCompatActivity() {
 
         listOf(
             b.switchDualToneHeader,
+            b.switchShowProMeta,
             b.switchAutoResume,
             b.switchAutoPlayNext,
             b.switchGestures,
@@ -107,6 +114,7 @@ class SettingsActivity : AppCompatActivity() {
         ).forEach { it.setTextColor(palette.textPrimary) }
 
         b.switchDualToneHeader.isChecked = prefs.dualToneHeaderEnabled
+        b.switchShowProMeta.isChecked = prefs.showVideoProMeta
         b.btnCheckOtaNow.setBackgroundColor(palette.primary)
 
         styleDesignOption(b.optFluidDesign, b.tvOptFluidTitle, b.tvOptFluidSub, palette.isFluid, palette)
@@ -114,8 +122,21 @@ class SettingsActivity : AppCompatActivity() {
 
         buildBrightnessChips(palette)
         buildAccentChips(palette)
+        buildFolderStyleChips(palette)
         buildDecoderChips(palette)
         buildDoubleTapChips(palette)
+    }
+
+    private fun buildFolderStyleChips(palette: ThemePalette) {
+        b.folderStyleRow.removeAllViews()
+        com.sauravultra.ultramx.data.FolderCardStyle.entries.forEach { style ->
+            val selected = prefs.folderCardStyle == style
+            val chip = makeOptionChip(style.label, selected, palette, matchWeight = true) {
+                prefs.folderCardStyle = style
+                buildFolderStyleChips(palette)
+            }
+            b.folderStyleRow.addView(chip)
+        }
     }
 
     private fun styleDesignOption(

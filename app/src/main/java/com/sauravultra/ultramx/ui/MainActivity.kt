@@ -27,6 +27,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.sauravultra.ultramx.R
 import com.sauravultra.ultramx.UltraMxApp
 import com.sauravultra.ultramx.data.DesignStyle
+import com.sauravultra.ultramx.data.FolderCardStyle
 import com.sauravultra.ultramx.data.MediaScanner
 import com.sauravultra.ultramx.data.OtaReleaseInfo
 import com.sauravultra.ultramx.data.SortOrder
@@ -130,6 +131,7 @@ class MainActivity : AppCompatActivity() {
             onDelete = { entry ->
                 prefs.removeRecentStream(entry.url)
                 streamAdapter.submit(prefs.getRecentStreams(), palette)
+                updateDashboardCounts()
             }
         )
 
@@ -158,27 +160,10 @@ class MainActivity : AppCompatActivity() {
         if (hasMediaPermission()) {
             loadLibrary()
         }
-        updateFluidCloudBanner()
+        updateResumeFab()
     }
 
     private fun setupListeners() {
-        b.btnQuickTheme.setOnClickListener {
-            prefs.designStyle = if (prefs.designStyle == DesignStyle.COLOROS_17_FLUID) {
-                DesignStyle.MATERIAL_3
-            } else {
-                DesignStyle.COLOROS_17_FLUID
-            }
-            applyTheme()
-            renderCurrentView()
-        }
-
-        b.btnQuickColor.setOnClickListener {
-            ColorPickerDialogHelper.showThemeColorDialog(this, prefs) {
-                applyTheme()
-                renderCurrentView()
-            }
-        }
-
         b.btnSearchToggle.setOnClickListener {
             val showing = b.searchBarCard.visibility == View.VISIBLE
             b.searchBarCard.visibility = if (showing) View.GONE else View.VISIBLE
@@ -189,6 +174,10 @@ class MainActivity : AppCompatActivity() {
             } else {
                 b.etSearch.requestFocus()
             }
+        }
+
+        b.btnHeaderMenu.setOnClickListener { anchor ->
+            showHeaderMenu(anchor)
         }
 
         b.btnClearSearch.setOnClickListener {
@@ -206,31 +195,6 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        b.btnSort.setOnClickListener { anchor ->
-            val popup = PopupMenu(this, anchor)
-            SortOrder.entries.forEachIndexed { idx, order ->
-                val item = popup.menu.add(0, idx, idx, order.label)
-                if (prefs.sortOrder == order) item.isChecked = true
-            }
-            popup.menu.setGroupCheckable(0, true, true)
-            popup.setOnMenuItemClickListener { menuItem ->
-                prefs.sortOrder = SortOrder.entries[menuItem.itemId]
-                loadLibrary()
-                true
-            }
-            popup.show()
-        }
-
-        b.btnViewToggle.setOnClickListener {
-            prefs.isGridView = !prefs.isGridView
-            updateViewToggleIcon()
-            renderCurrentView()
-        }
-
-        b.btnSettings.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        }
-
         b.btnBackToFolders.setOnClickListener {
             activeFolder = null
             renderCurrentView()
@@ -243,24 +207,24 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        b.navFolders.setOnClickListener {
+        b.tileFolders.setOnClickListener {
             currentTab = Tab.FOLDERS
             activeFolder = null
             renderCurrentView()
-            updateNavSelection()
+            updateTileSelection()
         }
 
-        b.navVideos.setOnClickListener {
+        b.tileVideos.setOnClickListener {
             currentTab = Tab.VIDEOS
             activeFolder = null
             renderCurrentView()
-            updateNavSelection()
+            updateTileSelection()
         }
 
-        b.navStreams.setOnClickListener {
+        b.tileStreams.setOnClickListener {
             currentTab = Tab.STREAMS
             renderCurrentView()
-            updateNavSelection()
+            updateTileSelection()
         }
 
         b.btnPlayStream.setOnClickListener {
@@ -272,6 +236,7 @@ class MainActivity : AppCompatActivity() {
             val title = b.etStreamTitle.text?.toString()?.trim().orEmpty().ifBlank { url }
             prefs.addRecentStream(title, url)
             streamAdapter.submit(prefs.getRecentStreams(), palette)
+            updateDashboardCounts()
             launchPlayerUri(Uri.parse(url), title)
         }
 
@@ -287,6 +252,78 @@ class MainActivity : AppCompatActivity() {
         b.btnEmptySecondary.setOnClickListener {
             openDocumentLauncher.launch(arrayOf("video/*"))
         }
+
+        b.fabResumePlay.setOnClickListener {
+            val lastUri = prefs.getLastPlayedUri()
+            val matched = allVideos.firstOrNull { it.uriString == lastUri } ?: allVideos.firstOrNull()
+            if (matched != null) {
+                val idx = allVideos.indexOfFirst { it.uriString == matched.uriString }.coerceAtLeast(0)
+                launchPlayer(allVideos, idx)
+            }
+        }
+    }
+
+    private fun showHeaderMenu(anchor: View) {
+        val popup = PopupMenu(this, anchor)
+        popup.menu.add(0, 1, 0, if (prefs.isGridView) "Switch to List View" else "Switch to Grid View")
+        popup.menu.add(0, 2, 1, "Sort Videos (${prefs.sortOrder.label})")
+        popup.menu.add(0, 3, 2, "Folder Style (${prefs.folderCardStyle.label})")
+        popup.menu.add(0, 4, 3, "Theme Colors & Dual-Tone")
+        popup.menu.add(0, 5, 4, if (palette.isFluid) "Switch to Material 3" else "Switch to ColorOS 17 Fluid")
+        if (availableOtaRelease != null) {
+            popup.menu.add(0, 6, 5, "Update Ready: v${availableOtaRelease!!.versionName}")
+        }
+        popup.menu.add(0, 7, 6, "Settings & OTA")
+
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                1 -> {
+                    prefs.isGridView = !prefs.isGridView
+                    renderCurrentView()
+                }
+                2 -> showSortDialog()
+                3 -> showFolderStyleDialog()
+                4 -> ColorPickerDialogHelper.showThemeColorDialog(this, prefs) {
+                    applyTheme()
+                    renderCurrentView()
+                }
+                5 -> {
+                    prefs.designStyle = if (palette.isFluid) DesignStyle.MATERIAL_3 else DesignStyle.COLOROS_17_FLUID
+                    applyTheme()
+                    renderCurrentView()
+                }
+                6 -> OtaBottomSheet(this, availableOtaRelease).show()
+                7 -> startActivity(Intent(this, SettingsActivity::class.java))
+            }
+            true
+        }
+        popup.show()
+    }
+
+    private fun showSortDialog() {
+        val orders = SortOrder.entries
+        val labels = orders.map { it.label }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Sort Videos")
+            .setSingleChoiceItems(labels, orders.indexOf(prefs.sortOrder)) { dialog, which ->
+                prefs.sortOrder = orders[which]
+                dialog.dismiss()
+                loadLibrary()
+            }
+            .show()
+    }
+
+    private fun showFolderStyleDialog() {
+        val styles = FolderCardStyle.entries
+        val labels = styles.map { it.label }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Folder Card Style")
+            .setSingleChoiceItems(labels, styles.indexOf(prefs.folderCardStyle)) { dialog, which ->
+                prefs.folderCardStyle = styles[which]
+                dialog.dismiss()
+                renderCurrentView()
+            }
+            .show()
     }
 
     private fun setupBackNavigation() {
@@ -330,9 +367,16 @@ class MainActivity : AppCompatActivity() {
                 activeFolder = folders.firstOrNull { it.bucketId == activeFolder?.bucketId }
             }
             b.swipeRefresh.isRefreshing = false
+            updateDashboardCounts()
             renderCurrentView()
-            updateFluidCloudBanner()
+            updateResumeFab()
         }
+    }
+
+    private fun updateDashboardCounts() {
+        b.tvTileFoldersCount.text = allFolders.size.toString()
+        b.tvTileVideosCount.text = allVideos.size.toString()
+        b.tvTileStreamsCount.text = prefs.getRecentStreams().size.toString()
     }
 
     private fun applyTheme() {
@@ -341,22 +385,7 @@ class MainActivity : AppCompatActivity() {
         ThemeEngine.applyDualToneGlassHeader(b.dualToneHeaderCard, palette, prefs.dualToneHeaderEnabled)
 
         b.tvAppTitle.setTextColor(palette.textPrimary)
-        b.tvDesignSubtitle.text = if (palette.isFluid) "ColorOS 17 Fluid Glass" else "Material 3 Expressive"
-        b.tvDesignSubtitle.setTextColor(palette.textSecondary)
-
-        b.btnQuickTheme.text = if (palette.isFluid) "ColorOS 17" else "Material 3"
-        b.btnQuickTheme.setTextColor(palette.primary)
-        ThemeEngine.applyPillSurface(
-            b.btnQuickTheme,
-            palette.primaryContainer,
-            ColorUtils.setAlphaComponent(palette.primary, 100),
-            cornerDp = 999f,
-            rippleTint = palette.primary
-        )
-        ThemeEngine.attachSpringTouch(b.btnQuickTheme, palette.isFluid)
-
-        b.btnQuickColor.setColorFilter(palette.primary)
-        listOf(b.btnSearchToggle, b.btnSort, b.btnViewToggle, b.btnSettings, b.btnBackToFolders, b.btnClearSearch)
+        listOf(b.btnSearchToggle, b.btnHeaderMenu, b.btnBackToFolders, b.btnClearSearch)
             .forEach { it.setColorFilter(palette.textPrimary) }
 
         ThemeEngine.applyPillSurface(b.otaBadgeDot, Color.parseColor("#EF4444"), Color.WHITE, 999f)
@@ -386,56 +415,39 @@ class MainActivity : AppCompatActivity() {
         b.tvEmptyBody.setTextColor(palette.textSecondary)
         b.btnEmptyPrimary.setBackgroundColor(palette.primary)
 
-        // Adaptive Bottom Dock: ColorOS 17 Floating Glass Capsule vs Material 3 Full-Width Bar
-        val d = resources.displayMetrics.density
-        val lp = b.bottomNavContainer.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-        if (palette.isFluid) {
-            lp.marginStart = (18 * d).toInt()
-            lp.marginEnd = (18 * d).toInt()
-            lp.bottomMargin = (14 * d).toInt()
-            ThemeEngine.applyCardSurface(b.bottomNavContainer, palette, cornerDp = 999f, elevated = true, clickableRipple = false)
-        } else {
-            lp.marginStart = 0
-            lp.marginEnd = 0
-            lp.bottomMargin = 0
-            b.bottomNavContainer.setBackgroundColor(palette.surfaceElevated)
-            b.bottomNavContainer.elevation = 8f * d
-        }
-        b.bottomNavContainer.layoutParams = lp
+        ThemeEngine.applyPillSurface(b.fabResumePlay, palette.primary, Color.WHITE, 999f)
+        ThemeEngine.attachSpringTouch(b.fabResumePlay, palette.isFluid)
 
-        updateViewToggleIcon()
-        updateNavSelection()
-        updateFluidCloudBanner()
+        updateDashboardCounts()
+        updateTileSelection()
+        updateResumeFab()
     }
 
-    private fun updateViewToggleIcon() {
-        b.btnViewToggle.setImageResource(if (prefs.isGridView) R.drawable.ic_list else R.drawable.ic_grid)
-    }
-
-    private fun updateNavSelection() {
-        val tabs = listOf(
-            Triple(Tab.FOLDERS, b.navFolders, Pair(b.ivNavFolders, b.tvNavFolders)),
-            Triple(Tab.VIDEOS, b.navVideos, Pair(b.ivNavVideos, b.tvNavVideos)),
-            Triple(Tab.STREAMS, b.navStreams, Pair(b.ivNavStreams, b.tvNavStreams))
+    private fun updateTileSelection() {
+        val tiles = listOf(
+            Triple(Tab.FOLDERS, b.tileFolders, Pair(b.tvTileFoldersTitle, b.tvTileFoldersCount) to palette.primary),
+            Triple(Tab.VIDEOS, b.tileVideos, Pair(b.tvTileVideosTitle, b.tvTileVideosCount) to Color.parseColor("#10B981")),
+            Triple(Tab.STREAMS, b.tileStreams, Pair(b.tvTileStreamsTitle, b.tvTileStreamsCount) to Color.parseColor("#F59E0B"))
         )
-        tabs.forEach { (tab, container, icons) ->
+        tiles.forEach { (tab, card, pair) ->
+            val (labels, badgeColor) = pair
+            val (titleTv, countTv) = labels
             val selected = currentTab == tab
-            val (iv, tv) = icons
-            val color = if (selected) palette.primary else palette.textSecondary
-            iv.setColorFilter(color)
-            tv.setTextColor(color)
-            if (selected) {
-                ThemeEngine.applyPillSurface(
-                    container,
-                    ColorUtils.setAlphaComponent(palette.primary, if (palette.isDark) 42 else 28),
-                    Color.TRANSPARENT,
-                    cornerDp = 999f,
-                    rippleTint = palette.primary
-                )
-            } else {
-                container.background = null
-            }
-            ThemeEngine.attachSpringTouch(container, palette.isFluid)
+            ThemeEngine.applyCardSurface(
+                card,
+                palette,
+                cornerDp = 22f,
+                elevated = selected,
+                showBorder = selected || prefs.folderCardStyle == FolderCardStyle.CARD_BORDER
+            )
+            ThemeEngine.attachSpringTouch(card, palette.isFluid)
+            titleTv.setTextColor(if (selected) badgeColor else palette.textSecondary)
+            ThemeEngine.applyPillSurface(
+                countTv,
+                badgeColor,
+                ColorUtils.setAlphaComponent(Color.WHITE, if (selected) 160 else 70),
+                cornerDp = 16f
+            )
         }
     }
 
@@ -446,6 +458,7 @@ class MainActivity : AppCompatActivity() {
             b.folderHeaderBar.visibility = View.GONE
             b.streamsContainer.visibility = View.VISIBLE
             streamAdapter.submit(prefs.getRecentStreams(), palette)
+            updateResumeFab()
             return
         }
 
@@ -495,6 +508,7 @@ class MainActivity : AppCompatActivity() {
                 videoAdapter.submit(videos, palette, prefs.isGridView)
             }
         }
+        updateResumeFab()
     }
 
     private fun currentDisplayedVideos(): List<VideoItem> {
@@ -519,51 +533,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun updateFluidCloudBanner() {
-        val ota = availableOtaRelease
-        if (ota != null) {
-            b.otaBadgeDot.visibility = View.VISIBLE
-            b.fluidCloudCard.visibility = View.VISIBLE
-            ThemeEngine.applyCardSurface(b.fluidCloudCard, palette, cornerDp = 999f, elevated = true)
-            b.ivFluidCloudIcon.setImageResource(R.drawable.ic_update)
-            b.ivFluidCloudIcon.setColorFilter(palette.primary)
-            b.tvFluidCloudTitle.text = "UltraMx v${ota.versionName} Available"
-            b.tvFluidCloudTitle.setTextColor(palette.textPrimary)
-            b.tvFluidCloudSubtitle.text = "Tap to view changelog & install OTA APK"
-            b.tvFluidCloudSubtitle.setTextColor(palette.textSecondary)
-            b.tvFluidCloudAction.text = "Update"
-            ThemeEngine.applyPillSurface(b.tvFluidCloudAction, palette.primary, palette.primary, 999f)
-            b.fluidCloudCard.setOnClickListener {
-                OtaBottomSheet(this, ota).show()
-            }
-            return
-        }
-
-        b.otaBadgeDot.visibility = View.GONE
-        val lastUri = prefs.getLastPlayedUri()
-        val matched = allVideos.firstOrNull { it.uriString == lastUri }
-        if (matched != null) {
-            b.fluidCloudCard.visibility = View.VISIBLE
-            ThemeEngine.applyCardSurface(b.fluidCloudCard, palette, cornerDp = 999f, elevated = true)
-            b.ivFluidCloudIcon.setImageResource(R.drawable.ic_play)
-            b.ivFluidCloudIcon.setColorFilter(palette.primary)
-            b.tvFluidCloudTitle.text = matched.title
-            b.tvFluidCloudTitle.setTextColor(palette.textPrimary)
-            val savedMs = prefs.getSavedPosition(matched.uriString)
-            b.tvFluidCloudSubtitle.text = if (savedMs > 1500L) {
-                "Resume at ${MediaScanner.formatDuration(savedMs)}"
-            } else {
-                "Recently played • ${matched.folderName}"
-            }
-            b.tvFluidCloudSubtitle.setTextColor(palette.textSecondary)
-            b.tvFluidCloudAction.text = "Resume"
-            ThemeEngine.applyPillSurface(b.tvFluidCloudAction, palette.primary, palette.primary, 999f)
-            b.fluidCloudCard.setOnClickListener {
-                val idx = allVideos.indexOfFirst { it.uriString == matched.uriString }.coerceAtLeast(0)
-                launchPlayer(allVideos, idx)
-            }
+    private fun updateResumeFab() {
+        b.otaBadgeDot.visibility = if (availableOtaRelease != null) View.VISIBLE else View.GONE
+        b.fabResumePlay.visibility = if (currentTab != Tab.STREAMS && allVideos.isNotEmpty()) {
+            View.VISIBLE
         } else {
-            b.fluidCloudCard.visibility = View.GONE
+            View.GONE
         }
     }
 
@@ -572,7 +547,7 @@ class MainActivity : AppCompatActivity() {
             val res = OtaUpdateManager.checkForUpdates()
             if (res is OtaCheckResult.UpdateAvailable) {
                 availableOtaRelease = res.release
-                updateFluidCloudBanner()
+                updateResumeFab()
             }
         }
     }

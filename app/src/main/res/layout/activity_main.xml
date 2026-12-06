@@ -6,21 +6,20 @@
     android:layout_height="match_parent"
     android:fitsSystemWindows="true">
 
-    <!-- Top Header Container -->
+    <!-- Clean Top Header (1-Line Title + 2 Action Icons Only) -->
     <LinearLayout
         android:id="@+id/headerContainer"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="12dp"
+        android:paddingStart="14dp"
         android:paddingTop="10dp"
-        android:paddingEnd="12dp"
+        android:paddingEnd="14dp"
         android:paddingBottom="6dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <!-- Dual-Tone Luminous Glass Header Card -->
         <LinearLayout
             android:id="@+id/dualToneHeaderCard"
             android:layout_width="match_parent"
@@ -29,101 +28,51 @@
             android:orientation="horizontal"
             android:padding="12dp">
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/tvAppTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvAppTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="@string/app_name"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvDesignSubtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Material 3 Expressive"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <!-- Live Design Language Switch Pill -->
-            <TextView
-                android:id="@+id/btnQuickTheme"
-                android:layout_width="wrap_content"
-                android:layout_height="32dp"
-                android:layout_marginEnd="4dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:text="Material 3"
-                android:textSize="11sp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="UltraMx"
+                android:textSize="22sp"
                 android:textStyle="bold" />
 
-            <!-- Quick Multi-Color Picker Button -->
-            <ImageButton
-                android:id="@+id/btnQuickColor"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Theme colors"
-                android:padding="7dp"
-                android:src="@drawable/ic_palette" />
-
+            <!-- Icon 1: Search -->
             <ImageButton
                 android:id="@+id/btnSearchToggle"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="6dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Search"
-                android:padding="7dp"
+                android:padding="8dp"
                 android:src="@drawable/ic_search" />
 
-            <ImageButton
-                android:id="@+id/btnSort"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Sort"
-                android:padding="7dp"
-                android:src="@drawable/ic_sort" />
-
-            <ImageButton
-                android:id="@+id/btnViewToggle"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Toggle grid or list"
-                android:padding="7dp"
-                android:src="@drawable/ic_grid" />
-
+            <!-- Icon 2: Menu / Settings (with OTA badge dot) -->
             <FrameLayout
-                android:layout_width="34dp"
-                android:layout_height="34dp">
+                android:layout_width="38dp"
+                android:layout_height="38dp">
 
                 <ImageButton
-                    android:id="@+id/btnSettings"
+                    android:id="@+id/btnHeaderMenu"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Settings and OTA"
-                    android:padding="7dp"
-                    android:src="@drawable/ic_settings" />
+                    android:contentDescription="Menu and Settings"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_more" />
 
                 <View
                     android:id="@+id/otaBadgeDot"
                     android:layout_width="8dp"
                     android:layout_height="8dp"
                     android:layout_gravity="top|end"
-                    android:layout_marginTop="5dp"
-                    android:layout_marginEnd="5dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginEnd="6dp"
                     android:visibility="gone" />
             </FrameLayout>
         </LinearLayout>
@@ -168,64 +117,114 @@
                 android:src="@drawable/ic_close" />
         </LinearLayout>
 
-        <!-- Quick Resume & OTA Pill -->
+        <!-- Soft-UI 3 Dashboard Tiles (Folders / Videos / Streams) -->
         <LinearLayout
-            android:id="@+id/fluidCloudCard"
+            android:id="@+id/dashboardTilesRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="14dp"
-            android:paddingTop="10dp"
-            android:paddingEnd="14dp"
-            android:paddingBottom="10dp"
-            android:visibility="gone">
+            android:orientation="horizontal">
 
-            <ImageView
-                android:id="@+id/ivFluidCloudIcon"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:src="@drawable/ic_play" />
-
+            <!-- Tile 1: Folders -->
             <LinearLayout
+                android:id="@+id/tileFolders"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="12dp">
 
                 <TextView
-                    android:id="@+id/tvFluidCloudTitle"
+                    android:id="@+id/tvTileFoldersTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
                     android:maxLines="1"
-                    android:textSize="13sp"
+                    android:text="@string/tab_folders"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tvFluidCloudSubtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textSize="11sp" />
+                    android:id="@+id/tvTileFoldersCount"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:text="0"
+                    android:textColor="@android:color/white"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/tvFluidCloudAction"
-                android:layout_width="wrap_content"
-                android:layout_height="28dp"
+            <!-- Tile 2: Videos -->
+            <LinearLayout
+                android:id="@+id/tileVideos"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="Resume"
-                android:textColor="@android:color/white"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:id="@+id/tvTileVideosTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="@string/tab_videos"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvTileVideosCount"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:text="0"
+                    android:textColor="@android:color/white"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Tile 3: Streams -->
+            <LinearLayout
+                android:id="@+id/tileStreams"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:id="@+id/tvTileStreamsTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="@string/tab_streams"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvTileStreamsCount"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:text="0"
+                    android:textColor="@android:color/white"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Folder Breadcrumb Bar -->
@@ -270,7 +269,7 @@
         android:id="@+id/swipeRefresh"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintBottom_toTopOf="@id/bottomNavContainer"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/headerContainer">
@@ -280,10 +279,10 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingStart="12dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="16dp" />
+            android:paddingStart="14dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="88dp" />
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
     <!-- Streams Tab View -->
@@ -294,7 +293,7 @@
         android:orientation="vertical"
         android:padding="16dp"
         android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@id/bottomNavContainer"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/headerContainer">
@@ -397,7 +396,7 @@
         android:orientation="vertical"
         android:padding="24dp"
         android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@id/bottomNavContainer"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/headerContainer">
@@ -443,93 +442,19 @@
             android:text="@string/open_file" />
     </LinearLayout>
 
-    <!-- Adaptive Bottom Dock -->
-    <LinearLayout
-        android:id="@+id/bottomNavContainer"
-        android:layout_width="0dp"
-        android:layout_height="64dp"
-        android:gravity="center"
-        android:orientation="horizontal"
-        android:paddingStart="10dp"
-        android:paddingEnd="10dp"
+    <!-- MX Player Style Floating Resume Play Button -->
+    <ImageButton
+        android:id="@+id/fabResumePlay"
+        android:layout_width="58dp"
+        android:layout_height="58dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="20dp"
+        android:contentDescription="Resume last played video"
+        android:elevation="8dp"
+        android:padding="15dp"
+        android:src="@drawable/ic_play"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
-
-        <LinearLayout
-            android:id="@+id/navFolders"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:id="@+id/ivNavFolders"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:src="@drawable/ic_folder" />
-
-            <TextView
-                android:id="@+id/tvNavFolders"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/tab_folders"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/navVideos"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:id="@+id/ivNavVideos"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:src="@drawable/ic_video" />
-
-            <TextView
-                android:id="@+id/tvNavVideos"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/tab_videos"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/navStreams"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:id="@+id/ivNavStreams"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:src="@drawable/ic_stream" />
-
-            <TextView
-                android:id="@+id/tvNavStreams"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/tab_streams"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-    </LinearLayout>
+        app:layout_constraintEnd_toEndOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

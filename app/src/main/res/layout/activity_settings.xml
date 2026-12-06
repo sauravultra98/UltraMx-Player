@@ -191,6 +191,29 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="Dual-Tone Glass Header Card (Home)" />
+
+                <TextView
+                    android:id="@+id/tvFolderStyleLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Folder Card Style"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/folderStyleRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchShowProMeta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Show FPS, Quality &amp; Size on Home (MX Pro)" />
             </LinearLayout>
 
             <!-- Playback & MX Gestures Card -->

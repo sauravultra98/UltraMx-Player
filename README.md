@@ -5,7 +5,7 @@ A modern Android video player (`minSdk 26` / `targetSdk 35`) built on **AndroidX
 ---
 
 ## Download & Install
-- **Direct APK (No `.zip`):** Download `UltraMxPlayer-v1.1.0.apk` directly from **[Releases → Latest](../../releases/latest)** and install, or update directly inside **Settings → Check for OTA Updates**.
+- **Direct APK (No `.zip`):** Download `UltraMxPlayer-v1.2.0.apk` directly from **[Releases → Latest](../../releases/latest)** and install, or update directly inside **Menu → Settings & OTA**.
 
 ---
 

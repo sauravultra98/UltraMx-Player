@@ -242,6 +242,7 @@ class PlayerActivity : AppCompatActivity() {
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         b = ActivityPlayerBinding.inflate(layoutInflater)
         setContentView(b.root)
 
@@ -494,6 +495,16 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         b.btnFilters.setOnClickListener { toggleFilterStudio() }
+        b.btnFloatColor.setOnClickListener { toggleFilterStudio() }
+        b.btnFloatRotate.setOnClickListener {
+            val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            requestedOrientation = if (isLand) {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            }
+            scheduleHideControls()
+        }
         b.btnAudio.setOnClickListener { showAudioAndEqDialog() }
         b.btnSubtitles.setOnClickListener { showSubtitleDialog() }
         b.btnPip.setOnClickListener { enterPipMode() }
@@ -887,38 +898,91 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun rebuildFilterSliders() {
-        b.filterSlidersContainer.removeAllViews()
+        val pageTitles = listOf(
+            "Page 1/3 • Tone & Color (Swipe →)",
+            "Page 2/3 • Cinema & Balance (← Swipe →)",
+            "Page 3/3 • Detail & Optics (← Swipe)"
+        )
 
-        addFilterSlider("Saturation", 0, 200, (currentFilter.saturation * 100).roundToInt(), { "${it}%" }) {
-            updateFilter(currentFilter.copy(saturation = it / 100f))
+        val pages: List<List<FilterSliderSpec>> = listOf(
+            listOf(
+                FilterSliderSpec("Saturation", 0, 200, (currentFilter.saturation * 100).roundToInt(), { "${it}%" }) {
+                    updateFilter(currentFilter.copy(saturation = it / 100f))
+                },
+                FilterSliderSpec("Brightness", -50, 50, (currentFilter.brightness * 100).roundToInt(), { if (it > 0) "+${it}%" else "${it}%" }) {
+                    updateFilter(currentFilter.copy(brightness = it / 100f))
+                },
+                FilterSliderSpec("Contrast", 50, 150, (currentFilter.contrast * 100).roundToInt(), { "${it}%" }) {
+                    updateFilter(currentFilter.copy(contrast = it / 100f))
+                }
+            ),
+            listOf(
+                FilterSliderSpec("Vibrance", -50, 100, (currentFilter.vibrance * 100).roundToInt(), { if (it > 0) "+${it}%" else "${it}%" }) {
+                    updateFilter(currentFilter.copy(vibrance = it / 100f))
+                },
+                FilterSliderSpec("Warmth", -100, 100, (currentFilter.warmth * 100).roundToInt(), { if (it > 0) "+$it" else "$it" }) {
+                    updateFilter(currentFilter.copy(warmth = it / 100f))
+                },
+                FilterSliderSpec("Tint", -100, 100, (currentFilter.tint * 100).roundToInt(), { if (it > 0) "+$it" else "$it" }) {
+                    updateFilter(currentFilter.copy(tint = it / 100f))
+                }
+            ),
+            listOf(
+                FilterSliderSpec("Gamma", 50, 180, (currentFilter.gamma * 100).roundToInt(), { String.format(Locale.US, "%.2f", it / 100f) }) {
+                    updateFilter(currentFilter.copy(gamma = it / 100f))
+                },
+                FilterSliderSpec("Sharpness", 0, 100, (currentFilter.sharpness * 100).roundToInt(), { "${it}%" }) {
+                    updateFilter(currentFilter.copy(sharpness = it / 100f))
+                },
+                FilterSliderSpec("Vignette", 0, 100, (currentFilter.vignette * 100).roundToInt(), { "${it}%" }) {
+                    updateFilter(currentFilter.copy(vignette = it / 100f))
+                }
+            )
+        )
+
+        val currentPage = b.filterPager.currentItem.coerceIn(0, 2)
+        b.filterPager.adapter = object : androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
+            override fun getItemCount(): Int = pages.size
+
+            override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): androidx.recyclerview.widget.RecyclerView.ViewHolder {
+                val container = LinearLayout(parent.context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = android.view.ViewGroup.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                }
+                return object : androidx.recyclerview.widget.RecyclerView.ViewHolder(container) {}
+            }
+
+            override fun onBindViewHolder(holder: androidx.recyclerview.widget.RecyclerView.ViewHolder, position: Int) {
+                val container = holder.itemView as LinearLayout
+                container.removeAllViews()
+                pages[position].forEach { spec ->
+                    addFilterSlider(container, spec.name, spec.minVal, spec.maxVal, spec.initialVal, spec.formatter, spec.onChange)
+                }
+            }
         }
-        addFilterSlider("Brightness", -50, 50, (currentFilter.brightness * 100).roundToInt(), { if (it > 0) "+${it}%" else "${it}%" }) {
-            updateFilter(currentFilter.copy(brightness = it / 100f))
-        }
-        addFilterSlider("Contrast", 50, 150, (currentFilter.contrast * 100).roundToInt(), { "${it}%" }) {
-            updateFilter(currentFilter.copy(contrast = it / 100f))
-        }
-        addFilterSlider("Vibrance", -50, 100, (currentFilter.vibrance * 100).roundToInt(), { if (it > 0) "+${it}%" else "${it}%" }) {
-            updateFilter(currentFilter.copy(vibrance = it / 100f))
-        }
-        addFilterSlider("Warmth", -100, 100, (currentFilter.warmth * 100).roundToInt(), { if (it > 0) "+$it" else "$it" }) {
-            updateFilter(currentFilter.copy(warmth = it / 100f))
-        }
-        addFilterSlider("Tint", -100, 100, (currentFilter.tint * 100).roundToInt(), { if (it > 0) "+$it" else "$it" }) {
-            updateFilter(currentFilter.copy(tint = it / 100f))
-        }
-        addFilterSlider("Gamma", 50, 180, (currentFilter.gamma * 100).roundToInt(), { String.format(Locale.US, "%.2f", it / 100f) }) {
-            updateFilter(currentFilter.copy(gamma = it / 100f))
-        }
-        addFilterSlider("Sharpness", 0, 100, (currentFilter.sharpness * 100).roundToInt(), { "${it}%" }) {
-            updateFilter(currentFilter.copy(sharpness = it / 100f))
-        }
-        addFilterSlider("Vignette", 0, 100, (currentFilter.vignette * 100).roundToInt(), { "${it}%" }) {
-            updateFilter(currentFilter.copy(vignette = it / 100f))
-        }
+        b.filterPager.setCurrentItem(currentPage, false)
+        b.filterPageIndicator.text = pageTitles[currentPage]
+        b.filterPager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                b.filterPageIndicator.text = pageTitles.getOrElse(position) { "" }
+            }
+        })
     }
 
+    private data class FilterSliderSpec(
+        val name: String,
+        val minVal: Int,
+        val maxVal: Int,
+        val initialVal: Int,
+        val formatter: (Int) -> String,
+        val onChange: (Int) -> Unit
+    )
+
     private fun addFilterSlider(
+        target: LinearLayout,
         name: String,
         minVal: Int,
         maxVal: Int,
@@ -930,13 +994,13 @@ class PlayerActivity : AppCompatActivity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, (4 * d).toInt(), 0, (4 * d).toInt())
+            setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt())
         }
         val tvLabel = TextView(this).apply {
             text = name
             textSize = 12f
             setTextColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams((86 * d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT)
+            layoutParams = LinearLayout.LayoutParams((82 * d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         val tvValue = TextView(this).apply {
             text = formatter(initialVal)
@@ -948,6 +1012,9 @@ class PlayerActivity : AppCompatActivity() {
         val seek = SeekBar(this).apply {
             max = maxVal - minVal
             progress = (initialVal - minVal).coerceIn(0, max)
+            progressDrawable = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thick_pill)
+            thumb = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thumb_pill)
+            splitTrack = false
             progressTintList = ColorStateList.valueOf(palette.primary)
             thumbTintList = ColorStateList.valueOf(palette.secondary)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -964,7 +1031,7 @@ class PlayerActivity : AppCompatActivity() {
         row.addView(tvLabel)
         row.addView(seek)
         row.addView(tvValue)
-        b.filterSlidersContainer.addView(row)
+        target.addView(row)
     }
 
     private fun applyPlayerTheme() {
@@ -978,6 +1045,8 @@ class PlayerActivity : AppCompatActivity() {
 
         ThemeEngine.applyPillSurface(b.playerTopBar, glassFill, stroke, radius)
         ThemeEngine.applyPillSurface(b.playerBottomBar, glassFill, stroke, radius)
+        ThemeEngine.applyPillSurface(b.btnFloatRotate, glassFill, stroke, 999f, palette.primary)
+        ThemeEngine.applyPillSurface(b.btnFloatColor, glassFill, stroke, 999f, palette.primary)
         ThemeEngine.applyPillSurface(b.osdVerticalCard, glassFill, stroke, 20f)
         ThemeEngine.applyPillSurface(b.osdCenterCard, glassFill, stroke, 20f)
         ThemeEngine.applyPillSurface(b.pill2xSpeed, palette.primary, Color.WHITE, 999f)
@@ -993,6 +1062,7 @@ class PlayerActivity : AppCompatActivity() {
 
         b.seekBar.progressTintList = ColorStateList.valueOf(palette.primary)
         b.seekBar.thumbTintList = ColorStateList.valueOf(palette.secondary)
+        b.osdVerticalProgress.progressTintList = ColorStateList.valueOf(palette.primary)
     }
 
     private fun showAudioAndEqDialog() {

@@ -86,10 +86,11 @@
             android:id="@+id/osdVerticalProgress"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="6dp"
+            android:layout_height="8dp"
             android:layout_marginTop="8dp"
             android:max="100"
-            android:progress="75" />
+            android:progress="75"
+            android:progressDrawable="@drawable/seekbar_thick_pill" />
     </LinearLayout>
 
     <!-- Center Seek / Zoom / Info OSD -->
@@ -296,6 +297,35 @@
                 android:src="@drawable/ic_skip_next" />
         </LinearLayout>
 
+        <!-- Separate Floating Rotate & Display Color Icons -->
+        <LinearLayout
+            android:id="@+id/floatingSideActions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:orientation="vertical"
+            app:layout_constraintBottom_toTopOf="@id/playerBottomBar"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/playerTopBar">
+
+            <ImageButton
+                android:id="@+id/btnFloatRotate"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginBottom="10dp"
+                android:contentDescription="Rotate screen"
+                android:padding="10dp"
+                android:src="@drawable/ic_rotate" />
+
+            <ImageButton
+                android:id="@+id/btnFloatColor"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:contentDescription="Display color and saturation"
+                android:padding="10dp"
+                android:src="@drawable/ic_palette" />
+        </LinearLayout>
+
         <!-- Bottom Seek Bar + Single Unified Options/Tools Button -->
         <LinearLayout
             android:id="@+id/playerBottomBar"
@@ -325,7 +355,10 @@
                 android:layout_marginStart="8dp"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:max="1000" />
+                android:max="1000"
+                android:progressDrawable="@drawable/seekbar_thick_pill"
+                android:splitTrack="false"
+                android:thumb="@drawable/seekbar_thumb_pill" />
 
             <TextView
                 android:id="@+id/tvTotalTime"
@@ -398,7 +431,7 @@
             android:useDefaultMargins="true" />
     </LinearLayout>
 
-    <!-- Real-Time Saturation & Color Filter Studio Overlay Sheet -->
+    <!-- Swipeable 3-Slider-Per-Page Saturation & Color Filter Studio -->
     <LinearLayout
         android:id="@+id/filterStudioSheet"
         android:layout_width="match_parent"
@@ -419,7 +452,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Video Filter &amp; Saturation Studio"
+                android:text="Display Color &amp; Saturation"
                 android:textColor="@android:color/white"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -476,18 +509,22 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 
-        <!-- Scrollable Sliders -->
-        <ScrollView
+        <!-- Swipeable 3-Sliders-Per-Page ViewPager2 -->
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/filterPager"
             android:layout_width="match_parent"
-            android:layout_height="210dp"
-            android:layout_marginTop="10dp">
+            android:layout_height="136dp"
+            android:layout_marginTop="10dp" />
 
-            <LinearLayout
-                android:id="@+id/filterSlidersContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-        </ScrollView>
+        <TextView
+            android:id="@+id/filterPageIndicator"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="Page 1/3 • Swipe for more filters"
+            android:textColor="#94A3B8"
+            android:textSize="11sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSaveDefaultFilter"

@@ -38,6 +38,16 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean(KEY_DUAL_TONE_HEADER, true)
         set(value) = prefs.edit().putBoolean(KEY_DUAL_TONE_HEADER, value).apply()
 
+    var folderCardStyle: FolderCardStyle
+        get() = runCatching {
+            FolderCardStyle.valueOf(prefs.getString(KEY_FOLDER_CARD_STYLE, FolderCardStyle.CARD_BORDER.name)!!)
+        }.getOrDefault(FolderCardStyle.CARD_BORDER)
+        set(value) = prefs.edit().putString(KEY_FOLDER_CARD_STYLE, value.name).apply()
+
+    var showVideoProMeta: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_VIDEO_PRO_META, true)
+        set(value) = prefs.edit().putBoolean(KEY_SHOW_VIDEO_PRO_META, value).apply()
+
     var isGridView: Boolean
         get() = prefs.getBoolean(KEY_GRID_VIEW, false)
         set(value) = prefs.edit().putBoolean(KEY_GRID_VIEW, value).apply()
@@ -213,6 +223,8 @@ class PreferencesManager(context: Context) {
         private const val KEY_ACCENT_PRESET = "accent_preset"
         private const val KEY_CUSTOM_ACCENT = "custom_accent_hex"
         private const val KEY_DUAL_TONE_HEADER = "dual_tone_header_enabled"
+        private const val KEY_FOLDER_CARD_STYLE = "folder_card_style"
+        private const val KEY_SHOW_VIDEO_PRO_META = "show_video_pro_meta"
         private const val KEY_GRID_VIEW = "grid_view"
         private const val KEY_SORT_ORDER = "sort_order"
         private const val KEY_DECODER_MODE = "decoder_mode"

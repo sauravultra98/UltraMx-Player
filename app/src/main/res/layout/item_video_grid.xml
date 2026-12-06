@@ -59,16 +59,6 @@
                 android:textColor="@android:color/white"
                 android:textSize="10sp"
                 android:textStyle="bold" />
-
-            <ProgressBar
-                android:id="@+id/progressWatched"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="3dp"
-                android:layout_gravity="bottom"
-                android:max="100"
-                android:progress="0"
-                android:visibility="gone" />
         </FrameLayout>
     </com.google.android.material.card.MaterialCardView>
 
@@ -102,6 +92,17 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textSize="11sp" />
+
+            <ProgressBar
+                android:id="@+id/progressWatched"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="76dp"
+                android:layout_height="6dp"
+                android:layout_marginTop="5dp"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/seekbar_thick_pill"
+                android:visibility="gone" />
         </LinearLayout>
 
         <ImageButton

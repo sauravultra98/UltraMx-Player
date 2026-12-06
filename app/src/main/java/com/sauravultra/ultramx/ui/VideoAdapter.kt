@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.sauravultra.ultramx.R
+import com.sauravultra.ultramx.data.FolderCardStyle
 import com.sauravultra.ultramx.data.MediaScanner
 import com.sauravultra.ultramx.data.PreferencesManager
 import com.sauravultra.ultramx.data.StreamEntry
@@ -49,7 +50,18 @@ class FolderAdapter(
 
     inner class FolderVH(private val b: ItemFolderBinding) : RecyclerView.ViewHolder(b.root) {
         fun bind(folder: VideoFolder) {
-            ThemeEngine.applyCardSurface(b.cardRoot, palette)
+            when (prefs.folderCardStyle) {
+                FolderCardStyle.CARD_BORDER -> {
+                    ThemeEngine.applyCardSurface(b.cardRoot, palette, showBorder = true)
+                }
+                FolderCardStyle.CARD_BORDERLESS -> {
+                    ThemeEngine.applyCardSurface(b.cardRoot, palette, showBorder = false)
+                }
+                FolderCardStyle.FLAT_ROW -> {
+                    b.cardRoot.background = null
+                    b.cardRoot.elevation = 0f
+                }
+            }
             ThemeEngine.attachSpringTouch(b.cardRoot, palette.isFluid)
             ThemeEngine.applyPillSurface(
                 b.iconBadge,
@@ -122,16 +134,26 @@ class VideoAdapter(
 
     inner class ListVH(private val b: ItemVideoBinding) : RecyclerView.ViewHolder(b.root) {
         private var thumbJob: Job? = null
+        private var fpsJob: Job? = null
 
         fun bind(video: VideoItem, pos: Int) {
-            ThemeEngine.applyCardSurface(b.cardRoot, palette)
+            ThemeEngine.applyCardSurface(b.cardRoot, palette, showBorder = prefs.folderCardStyle == FolderCardStyle.CARD_BORDER)
             ThemeEngine.attachSpringTouch(b.cardRoot, palette.isFluid)
             b.tvVideoTitle.text = video.title
             b.tvVideoTitle.setTextColor(palette.textPrimary)
-            b.tvVideoMeta.text = "${MediaScanner.formatSize(video.sizeBytes)} • ${video.folderName}"
-            b.tvVideoMeta.setTextColor(palette.textSecondary)
-            b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
+
+            val showPro = prefs.showVideoProMeta
+            b.tvResolution.visibility = if (showPro) View.VISIBLE else View.GONE
             b.tvResolution.text = video.resolutionBadge
+            b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
+
+            val sizeText = MediaScanner.formatSize(video.sizeBytes)
+            b.tvVideoMeta.text = if (showPro) {
+                "${video.resolutionBadge} • $sizeText • ${video.folderName}"
+            } else {
+                video.folderName
+            }
+            b.tvVideoMeta.setTextColor(palette.textSecondary)
 
             val watched = prefs.isWatched(video.uriString)
             b.tvNewTag.visibility = if (!watched) View.VISIBLE else View.GONE
@@ -143,6 +165,7 @@ class VideoAdapter(
             if (savedMs > 1500L && video.durationMs > 0L) {
                 b.progressWatched.visibility = View.VISIBLE
                 b.progressWatched.progress = ((savedMs * 100) / video.durationMs).toInt().coerceIn(1, 100)
+                b.progressWatched.progressTintList = android.content.res.ColorStateList.valueOf(palette.primary)
             } else {
                 b.progressWatched.visibility = View.GONE
             }
@@ -165,6 +188,16 @@ class VideoAdapter(
                     b.ivThumb.setImageBitmap(bmp)
                 }
             }
+
+            fpsJob?.cancel()
+            if (showPro) {
+                fpsJob = scope.launch(Dispatchers.Main) {
+                    val fps = MediaScanner.loadVideoFps(b.root.context, video)
+                    if (fps > 0 && b.ivThumb.tag == video.id) {
+                        b.tvVideoMeta.text = "${video.resolutionBadge} • ${fps}fps • $sizeText • ${video.folderName}"
+                    }
+                }
+            }
         }
 
         private fun updateFavIcon(fav: Boolean) {
@@ -175,21 +208,27 @@ class VideoAdapter(
 
     inner class GridVH(private val b: ItemVideoGridBinding) : RecyclerView.ViewHolder(b.root) {
         private var thumbJob: Job? = null
+        private var fpsJob: Job? = null
 
         fun bind(video: VideoItem, pos: Int) {
-            ThemeEngine.applyCardSurface(b.cardRoot, palette)
+            ThemeEngine.applyCardSurface(b.cardRoot, palette, showBorder = prefs.folderCardStyle == FolderCardStyle.CARD_BORDER)
             ThemeEngine.attachSpringTouch(b.cardRoot, palette.isFluid)
             b.tvVideoTitle.text = video.title
             b.tvVideoTitle.setTextColor(palette.textPrimary)
-            b.tvVideoMeta.text = MediaScanner.formatSize(video.sizeBytes)
-            b.tvVideoMeta.setTextColor(palette.textSecondary)
-            b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
+
+            val showPro = prefs.showVideoProMeta
+            b.tvResolution.visibility = if (showPro) View.VISIBLE else View.GONE
             b.tvResolution.text = video.resolutionBadge
+            b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
+            val sizeText = MediaScanner.formatSize(video.sizeBytes)
+            b.tvVideoMeta.text = if (showPro) "${video.resolutionBadge} • $sizeText" else video.folderName
+            b.tvVideoMeta.setTextColor(palette.textSecondary)
 
             val savedMs = prefs.getSavedPosition(video.uriString)
             if (savedMs > 1500L && video.durationMs > 0L) {
                 b.progressWatched.visibility = View.VISIBLE
                 b.progressWatched.progress = ((savedMs * 100) / video.durationMs).toInt().coerceIn(1, 100)
+                b.progressWatched.progressTintList = android.content.res.ColorStateList.valueOf(palette.primary)
             } else {
                 b.progressWatched.visibility = View.GONE
             }
@@ -205,6 +244,16 @@ class VideoAdapter(
                 val bmp = MediaScanner.loadThumbnail(b.root.context, video)
                 if (bmp != null && b.ivThumb.tag == video.id) {
                     b.ivThumb.setImageBitmap(bmp)
+                }
+            }
+
+            fpsJob?.cancel()
+            if (showPro) {
+                fpsJob = scope.launch(Dispatchers.Main) {
+                    val fps = MediaScanner.loadVideoFps(b.root.context, video)
+                    if (fps > 0 && b.ivThumb.tag == video.id) {
+                        b.tvVideoMeta.text = "${fps}fps • $sizeText"
+                    }
                 }
             }
         }

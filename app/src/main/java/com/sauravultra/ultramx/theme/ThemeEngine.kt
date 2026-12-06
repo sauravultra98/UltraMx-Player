@@ -193,7 +193,8 @@ object ThemeEngine {
         palette: ThemePalette,
         cornerDp: Float = palette.cornerRadiusDp,
         elevated: Boolean = false,
-        clickableRipple: Boolean = true
+        clickableRipple: Boolean = true,
+        showBorder: Boolean = true
     ) {
         val density = view.resources.displayMetrics.density
         val radiusPx = cornerDp * density
@@ -207,8 +208,10 @@ object ThemeEngine {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radiusPx
             setColor(fill)
-            val strokePx = if (palette.isFluid) (1.1f * density).toInt() else (0.7f * density).toInt()
-            setStroke(strokePx.coerceAtLeast(1), palette.strokeColor)
+            if (showBorder) {
+                val strokePx = if (palette.isFluid) (1.1f * density).toInt() else (0.9f * density).toInt()
+                setStroke(strokePx.coerceAtLeast(1), palette.strokeColor)
+            }
         }
 
         if (clickableRipple) {
@@ -223,7 +226,7 @@ object ThemeEngine {
             view.background = bgDrawable
         }
 
-        view.elevation = if (palette.isFluid) 0f else if (elevated) 4f * density else 1.5f * density
+        view.elevation = if (palette.isFluid) 0f else if (elevated) 5f * density else 2f * density
     }
 
     fun applyPillSurface(

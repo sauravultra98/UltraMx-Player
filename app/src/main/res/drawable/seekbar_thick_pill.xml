@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <size android:height="8dp" />
+            <corners android:radius="999dp" />
+            <solid android:color="#3394A3B8" />
+        </shape>
+    </item>
+    <item android:id="@android:id/secondaryProgress">
+        <clip>
+            <shape android:shape="rectangle">
+                <size android:height="8dp" />
+                <corners android:radius="999dp" />
+                <solid android:color="#5594A3B8" />
+            </shape>
+        </clip>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape android:shape="rectangle">
+                <size android:height="8dp" />
+                <corners android:radius="999dp" />
+                <solid android:color="#2563EB" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>
