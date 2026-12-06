@@ -252,6 +252,13 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        val scale = UltraMxApp.instance.prefs.appDpiScale.coerceIn(0.8f, 1.35f)
+        val config = Configuration(newBase.resources.configuration)
+        config.fontScale = scale
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -1081,9 +1088,24 @@ class PlayerActivity : AppCompatActivity() {
         ThemeEngine.applyPillSurface(b.btnResetFilters, ColorUtils.setAlphaComponent(Color.WHITE, 30), stroke, 999f)
         b.btnSaveDefaultFilter.setBackgroundColor(palette.primary)
 
-        b.seekBar.progressTintList = ColorStateList.valueOf(palette.primary)
+        b.playerBottomBar.layoutParams = (b.playerBottomBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
+            matchConstraintPercentWidth = (prefs.playerSeekWidthPct.coerceIn(50, 100) / 100f)
+        }
+        val thicknessDp = prefs.progressThicknessDp
+        b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(
+            d,
+            thicknessDp,
+            palette.primary,
+            ColorUtils.setAlphaComponent(Color.WHITE, 64)
+        )
         b.seekBar.thumbTintList = ColorStateList.valueOf(palette.secondary)
-        b.osdVerticalProgress.progressTintList = ColorStateList.valueOf(palette.primary)
+        b.osdVerticalProgress.progressDrawable = ThemeEngine.createProgressDrawable(
+            d,
+            thicknessDp,
+            palette.primary,
+            ColorUtils.setAlphaComponent(Color.WHITE, 48)
+        )
+        ThemeEngine.applyFontRecursively(b.controlsOverlay, prefs.appFontStyle)
     }
 
     private fun showAudioAndEqDialog() {

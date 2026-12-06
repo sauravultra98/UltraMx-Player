@@ -2,9 +2,17 @@ package com.sauravultra.ultramx.ui
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Outline
+import android.graphics.Paint
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -13,8 +21,11 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
+import android.view.ViewOutlineProvider
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -23,6 +34,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -45,6 +59,8 @@ import com.sauravultra.ultramx.theme.ColorPickerDialogHelper
 import com.sauravultra.ultramx.theme.ThemeEngine
 import com.sauravultra.ultramx.theme.ThemePalette
 import kotlinx.coroutines.launch
+import java.io.File
+import java.io.FileOutputStream
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
@@ -68,6 +84,8 @@ class MainActivity : AppCompatActivity() {
     private var allVideos: List<VideoItem> = emptyList()
     private var searchQuery: String = ""
     private var availableOtaRelease: OtaReleaseInfo? = null
+    private var statusBarInsetPx: Int = 0
+    private var navBarInsetPx: Int = 0
 
     private lateinit var palette: ThemePalette
     private lateinit var folderAdapter: FolderAdapter
@@ -82,6 +100,13 @@ class MainActivity : AppCompatActivity() {
         R.drawable.ic_headphones
     )
 
+    override fun attachBaseContext(newBase: Context) {
+        val scale = UltraMxApp.instance.prefs.appDpiScale.coerceIn(0.8f, 1.35f)
+        val config = Configuration(newBase.resources.configuration)
+        config.fontScale = scale
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
     private val avatarPickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -90,9 +115,7 @@ class MainActivity : AppCompatActivity() {
                 contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (_: Exception) {
             }
-            prefs.userAvatarUri = uri.toString()
-            applyProfileAvatar()
-            buildAvatarPickerRow()
+            showAvatarCropDialog(uri)
         }
     }
 
@@ -135,8 +158,19 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
+
+        ViewCompat.setOnApplyWindowInsetsListener(b.rootContainer) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            if (bars.top != statusBarInsetPx || bars.bottom != navBarInsetPx) {
+                statusBarInsetPx = bars.top
+                navBarInsetPx = bars.bottom
+                applyTheme()
+            }
+            insets
+        }
 
         palette = ThemeEngine.resolvePalette(this, prefs)
 
@@ -523,7 +557,13 @@ class MainActivity : AppCompatActivity() {
     private fun applyTheme() {
         palette = ThemeEngine.resolvePalette(this, prefs)
         ThemeEngine.applyRootBackground(b.rootContainer, palette)
-        ThemeEngine.applyDualToneGlassHeader(b.dualToneHeaderCard, palette, prefs.dualToneHeaderEnabled, window)
+        ThemeEngine.applyDualToneGlassHeader(
+            b.dualToneHeaderCard,
+            palette,
+            prefs.dualToneHeaderEnabled,
+            window,
+            topInsetPx = statusBarInsetPx
+        )
 
         b.tvAppTitle.setTextColor(palette.textPrimary)
         applyProfileAvatar()
@@ -585,23 +625,15 @@ class MainActivity : AppCompatActivity() {
         ThemeEngine.applyPillSurface(b.fabResumePlay, palette.primary, Color.WHITE, 999f)
         ThemeEngine.attachSpringTouch(b.fabResumePlay, palette.isFluid)
 
-        // Adaptive Bottom Dock
-        val d = resources.displayMetrics.density
-        val lp = b.bottomNavContainer.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-        if (palette.isFluid) {
-            lp.marginStart = (18 * d).toInt()
-            lp.marginEnd = (18 * d).toInt()
-            lp.bottomMargin = (14 * d).toInt()
-            ThemeEngine.applyCardSurface(b.bottomNavContainer, palette, cornerDp = 999f, elevated = true, clickableRipple = false)
-        } else {
-            lp.marginStart = 0
-            lp.marginEnd = 0
-            lp.bottomMargin = 0
-            b.bottomNavContainer.setBackgroundColor(palette.surfaceElevated)
-            b.bottomNavContainer.elevation = 8f * d
-        }
-        b.bottomNavContainer.layoutParams = lp
+        ThemeEngine.applyBottomBarStyle(
+            b.bottomNavContainer,
+            palette,
+            prefs.bottomBarStyle,
+            prefs.bottomBarBlurEnabled,
+            navBarInsetPx
+        )
 
+        ThemeEngine.applyFontRecursively(b.rootContainer, prefs.appFontStyle)
         updateNavSelection()
         updateResumeFab()
     }
@@ -610,25 +642,136 @@ class MainActivity : AppCompatActivity() {
         val customUri = prefs.userAvatarUri
         val idx = prefs.userAvatarIndex.coerceIn(0, avatarIcons.lastIndex)
         val targets = listOf(b.ivProfileAvatar, b.ivProfilePreview)
+        val d = resources.displayMetrics.density
         targets.forEach { iv ->
-            ThemeEngine.applyPillSurface(iv, palette.primary, Color.WHITE, 999f)
+            val borderColor = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 210) else palette.primary
+            ThemeEngine.applyPillSurface(iv, palette.primary, borderColor, 999f)
+            iv.clipToOutline = true
+            iv.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setOval(0, 0, view.width, view.height)
+                }
+            }
             if (customUri.isNotBlank()) {
                 try {
                     iv.clearColorFilter()
-                    iv.setPadding(0, 0, 0, 0)
+                    val strokePad = (2 * d).toInt()
+                    iv.setPadding(strokePad, strokePad, strokePad, strokePad)
                     iv.setImageURI(Uri.parse(customUri))
                 } catch (_: Exception) {
                     iv.setImageResource(avatarIcons[idx])
                     iv.setColorFilter(Color.WHITE)
                 }
             } else {
-                val d = resources.displayMetrics.density
-                val pad = if (iv == b.ivProfileAvatar) (7 * d).toInt() else (14 * d).toInt()
+                val pad = if (iv == b.ivProfileAvatar) (8 * d).toInt() else (14 * d).toInt()
                 iv.setPadding(pad, pad, pad, pad)
                 iv.setImageResource(avatarIcons[idx])
                 iv.setColorFilter(Color.WHITE)
             }
         }
+    }
+
+    private fun showAvatarCropDialog(uri: Uri) {
+        val raw = try {
+            contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+        } catch (_: Exception) {
+            null
+        }
+        if (raw == null) {
+            Toast.makeText(this, "Could not load selected image", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val d = resources.displayMetrics.density
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+
+        val previewSize = (220 * d).toInt()
+        val ivPreview = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(previewSize, previewSize).apply {
+                bottomMargin = (12 * d).toInt()
+            }
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            clipToOutline = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setOval(0, 0, view.width, view.height)
+                }
+            }
+        }
+        container.addView(ivPreview)
+
+        var zoomPct = 100
+        var offsetXPct = 50
+        var offsetYPct = 50
+
+        fun buildCroppedBitmap(): Bitmap {
+            val minDim = minOf(raw.width, raw.height)
+            val cropSize = ((minDim * 100f) / zoomPct).toInt().coerceIn(32, minDim)
+            val maxX = (raw.width - cropSize).coerceAtLeast(0)
+            val maxY = (raw.height - cropSize).coerceAtLeast(0)
+            val left = (maxX * (offsetXPct / 100f)).toInt()
+            val top = (maxY * (offsetYPct / 100f)).toInt()
+            val out = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(out)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            canvas.drawBitmap(raw, Rect(left, top, left + cropSize, top + cropSize), Rect(0, 0, 256, 256), paint)
+            return out
+        }
+
+        fun refreshPreview() {
+            ivPreview.setImageBitmap(buildCroppedBitmap())
+        }
+
+        fun addCropSlider(label: String, initial: Int, maxVal: Int, onChange: (Int) -> Unit) {
+            val tv = TextView(this).apply {
+                text = label
+                textSize = 12f
+                setTextColor(palette.textSecondary)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            }
+            val sb = SeekBar(this).apply {
+                max = maxVal
+                progress = initial
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                        onChange(p)
+                        refreshPreview()
+                    }
+                    override fun onStartTrackingTouch(s: SeekBar?) {}
+                    override fun onStopTrackingTouch(s: SeekBar?) {}
+                })
+            }
+            container.addView(tv)
+            container.addView(sb)
+        }
+
+        addCropSlider("Zoom", 0, 150) { zoomPct = 100 + it }
+        addCropSlider("Horizontal Position", 50, 100) { offsetXPct = it }
+        addCropSlider("Vertical Position", 50, 100) { offsetYPct = it }
+        refreshPreview()
+
+        ThemeEngine.showStyledDialog(
+            context = this,
+            palette = palette,
+            title = "Crop Profile Photo",
+            bodyView = container,
+            positiveText = "Save Avatar",
+            onPositive = {
+                val cropped = buildCroppedBitmap()
+                val file = File(filesDir, "profile_avatar_${System.currentTimeMillis()}.png")
+                FileOutputStream(file).use { cropped.compress(Bitmap.CompressFormat.PNG, 95, it) }
+                prefs.userAvatarUri = Uri.fromFile(file).toString()
+                applyProfileAvatar()
+                buildAvatarPickerRow()
+            },
+            negativeText = "Cancel"
+        )
     }
 
     private fun buildAvatarPickerRow() {
@@ -743,6 +886,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val q = searchQuery.lowercase(Locale.ROOT)
+        val cols = prefs.homeGridColumns.coerceIn(1, 3)
         if (currentTab == Tab.FOLDERS && activeFolder == null) {
             b.folderHeaderBar.visibility = View.GONE
             val filtered = if (q.isEmpty()) allFolders else allFolders.filter {
@@ -752,7 +896,11 @@ class MainActivity : AppCompatActivity() {
                 updateEmptyState(hasPermission = true)
             } else {
                 b.emptyStateCard.visibility = View.GONE
-                b.recyclerView.layoutManager = LinearLayoutManager(this)
+                b.recyclerView.layoutManager = if (cols > 1) {
+                    GridLayoutManager(this, cols)
+                } else {
+                    LinearLayoutManager(this)
+                }
                 b.recyclerView.adapter = folderAdapter
                 folderAdapter.submit(filtered, palette)
             }
@@ -771,13 +919,14 @@ class MainActivity : AppCompatActivity() {
                 updateEmptyState(hasPermission = true)
             } else {
                 b.emptyStateCard.visibility = View.GONE
-                b.recyclerView.layoutManager = if (prefs.isGridView) {
-                    GridLayoutManager(this, 2)
+                val videoCols = if (cols > 1) cols else if (prefs.isGridView) 2 else 1
+                b.recyclerView.layoutManager = if (videoCols > 1) {
+                    GridLayoutManager(this, videoCols)
                 } else {
                     LinearLayoutManager(this)
                 }
                 b.recyclerView.adapter = videoAdapter
-                videoAdapter.submit(videos, palette, prefs.isGridView)
+                videoAdapter.submit(videos, palette, videoCols > 1)
             }
         }
         updateResumeFab()

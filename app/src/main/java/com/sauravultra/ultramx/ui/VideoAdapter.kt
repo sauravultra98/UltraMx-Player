@@ -1,20 +1,24 @@
 package com.sauravultra.ultramx.ui
 
+import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.sauravultra.ultramx.R
-import com.sauravultra.ultramx.data.FolderCardStyle
+import com.sauravultra.ultramx.data.DesignStyle
 import com.sauravultra.ultramx.data.MediaScanner
 import com.sauravultra.ultramx.data.PreferencesManager
 import com.sauravultra.ultramx.data.StreamEntry
 import com.sauravultra.ultramx.data.VideoFolder
 import com.sauravultra.ultramx.data.VideoItem
 import com.sauravultra.ultramx.databinding.ItemFolderBinding
+import com.sauravultra.ultramx.databinding.ItemFolderGridBinding
 import com.sauravultra.ultramx.databinding.ItemStreamBinding
 import com.sauravultra.ultramx.databinding.ItemVideoBinding
 import com.sauravultra.ultramx.databinding.ItemVideoGridBinding
@@ -39,54 +43,97 @@ class FolderAdapter(
         }
     }
 
+    override fun getItemViewType(position: Int): Int {
+        return if (prefs.homeGridColumns > 1) 1 else 0
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): FolderVH {
-        val binding = ItemFolderBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return FolderVH(binding)
+        val inflater = LayoutInflater.from(parent.context)
+        return if (viewType == 1) {
+            FolderVH(ItemFolderGridBinding.inflate(inflater, parent, false).root)
+        } else {
+            FolderVH(ItemFolderBinding.inflate(inflater, parent, false).root)
+        }
     }
 
     override fun onBindViewHolder(holder: FolderVH, position: Int) {
-        holder.bind(getItem(position))
+        holder.bind(getItem(position), position)
     }
 
-    inner class FolderVH(private val b: ItemFolderBinding) : RecyclerView.ViewHolder(b.root) {
-        fun bind(folder: VideoFolder) {
-            when (prefs.folderCardStyle) {
-                FolderCardStyle.CARD_BORDER -> {
-                    ThemeEngine.applyCardSurface(b.cardRoot, palette, showBorder = true)
-                }
-                FolderCardStyle.CARD_BORDERLESS -> {
-                    ThemeEngine.applyCardSurface(b.cardRoot, palette, showBorder = false)
-                }
-                FolderCardStyle.FLAT_ROW -> {
-                    b.cardRoot.background = null
-                    b.cardRoot.elevation = 0f
-                }
+    inner class FolderVH(root: View) : RecyclerView.ViewHolder(root) {
+        private val cardRoot: View = root.findViewById(R.id.cardRoot)
+        private val iconBadge: View = root.findViewById(R.id.iconBadge)
+        private val ivFolder: ImageView = root.findViewById(R.id.ivFolder)
+        private val tvFolderName: TextView = root.findViewById(R.id.tvFolderName)
+        private val tvFolderMeta: TextView = root.findViewById(R.id.tvFolderMeta)
+        private val tvNewBadge: TextView = root.findViewById(R.id.tvNewBadge)
+
+        fun bind(folder: VideoFolder, position: Int) {
+            val isColorful = prefs.designStyle == DesignStyle.COLORFUL
+            val folderAccent = if (isColorful) {
+                COLORFUL_PALETTE[position % COLORFUL_PALETTE.size]
+            } else {
+                palette.primary
             }
-            ThemeEngine.attachSpringTouch(b.cardRoot, palette.isFluid)
-            ThemeEngine.applyPillSurface(
-                b.iconBadge,
-                ColorUtils.setAlphaComponent(palette.primary, 36),
-                ColorUtils.setAlphaComponent(palette.primary, 80),
-                cornerDp = 14f,
-                rippleTint = palette.primary
+            val iconRes = if (isColorful) {
+                COLORFUL_ICONS[position % COLORFUL_ICONS.size]
+            } else {
+                R.drawable.ic_folder
+            }
+
+            ThemeEngine.applyFolderCardAppearance(
+                cardRoot,
+                palette,
+                prefs.folderShape,
+                prefs.folderSurfaceStyle,
+                prefs.folderBorderEnabled,
+                customTint = if (isColorful) folderAccent else null
             )
-            b.ivFolder.setColorFilter(palette.primary)
-            b.tvFolderName.text = folder.name
-            b.tvFolderName.setTextColor(palette.textPrimary)
+            ThemeEngine.attachSpringTouch(cardRoot, palette.isFluid || isColorful)
+            ThemeEngine.applyPillSurface(
+                iconBadge,
+                ColorUtils.setAlphaComponent(folderAccent, 38),
+                ColorUtils.setAlphaComponent(folderAccent, 95),
+                cornerDp = 14f,
+                rippleTint = folderAccent
+            )
+            ivFolder.setImageResource(iconRes)
+            ivFolder.setColorFilter(folderAccent)
+            tvFolderName.text = folder.name
+            tvFolderName.setTextColor(palette.textPrimary)
             val countText = if (folder.videos.size == 1) "1 video" else "${folder.videos.size} videos"
-            b.tvFolderMeta.text = "$countText • ${MediaScanner.formatSize(folder.totalSizeBytes)}"
-            b.tvFolderMeta.setTextColor(palette.textSecondary)
+            tvFolderMeta.text = "$countText • ${MediaScanner.formatSize(folder.totalSizeBytes)}"
+            tvFolderMeta.setTextColor(palette.textSecondary)
 
             val hasUnwatched = folder.videos.any { !prefs.isWatched(it.uriString) }
-            b.tvNewBadge.visibility = if (hasUnwatched) View.VISIBLE else View.GONE
+            tvNewBadge.visibility = if (hasUnwatched) View.VISIBLE else View.GONE
             if (hasUnwatched) {
-                ThemeEngine.applyPillSurface(b.tvNewBadge, palette.primary, palette.primary, 999f)
+                ThemeEngine.applyPillSurface(tvNewBadge, folderAccent, folderAccent, 999f)
             }
-            b.cardRoot.setOnClickListener { onFolderClick(folder) }
+            ThemeEngine.applyFontRecursively(cardRoot, prefs.appFontStyle)
+            cardRoot.setOnClickListener { onFolderClick(folder) }
         }
     }
 
     companion object {
+        private val COLORFUL_PALETTE = intArrayOf(
+            Color.parseColor("#FF5A5F"),
+            Color.parseColor("#00A699"),
+            Color.parseColor("#FC642D"),
+            Color.parseColor("#7C4DFF"),
+            Color.parseColor("#00B0FF"),
+            Color.parseColor("#EC4899"),
+            Color.parseColor("#10B981"),
+            Color.parseColor("#F59E0B")
+        )
+        private val COLORFUL_ICONS = intArrayOf(
+            R.drawable.ic_folder,
+            R.drawable.ic_video,
+            R.drawable.ic_avatar_cinema,
+            R.drawable.ic_avatar_star,
+            R.drawable.ic_headphones,
+            R.drawable.ic_stream
+        )
         private val FOLDER_DIFF = object : DiffUtil.ItemCallback<VideoFolder>() {
             override fun areItemsTheSame(oldItem: VideoFolder, newItem: VideoFolder) =
                 oldItem.bucketId == newItem.bucketId
@@ -137,8 +184,14 @@ class VideoAdapter(
         private var fpsJob: Job? = null
 
         fun bind(video: VideoItem, pos: Int) {
-            ThemeEngine.applyCardSurface(b.cardRoot, palette, showBorder = prefs.folderCardStyle == FolderCardStyle.CARD_BORDER)
-            ThemeEngine.attachSpringTouch(b.cardRoot, palette.isFluid)
+            ThemeEngine.applyFolderCardAppearance(
+                b.cardRoot,
+                palette,
+                prefs.folderShape,
+                prefs.folderSurfaceStyle,
+                prefs.folderBorderEnabled
+            )
+            ThemeEngine.attachSpringTouch(b.cardRoot, palette.isFluid || prefs.designStyle == DesignStyle.COLORFUL)
             b.tvVideoTitle.text = video.title
             b.tvVideoTitle.setTextColor(palette.textPrimary)
 
@@ -164,11 +217,22 @@ class VideoAdapter(
             val savedMs = prefs.getSavedPosition(video.uriString)
             if (savedMs > 1500L && video.durationMs > 0L) {
                 b.progressWatched.visibility = View.VISIBLE
+                val d = b.root.resources.displayMetrics.density
+                val thicknessDp = prefs.progressThicknessDp
+                b.progressWatched.layoutParams = b.progressWatched.layoutParams.apply {
+                    height = (thicknessDp * d).toInt().coerceAtLeast(2)
+                }
+                b.progressWatched.progressDrawable = ThemeEngine.createProgressDrawable(
+                    d,
+                    thicknessDp,
+                    palette.primary,
+                    ColorUtils.setAlphaComponent(palette.textSecondary, 48)
+                )
                 b.progressWatched.progress = ((savedMs * 100) / video.durationMs).toInt().coerceIn(1, 100)
-                b.progressWatched.progressTintList = android.content.res.ColorStateList.valueOf(palette.primary)
             } else {
                 b.progressWatched.visibility = View.GONE
             }
+            ThemeEngine.applyFontRecursively(b.cardRoot, prefs.appFontStyle)
 
             updateFavIcon(prefs.isFavorite(video.uriString))
             b.btnFavorite.setOnClickListener {
@@ -211,8 +275,14 @@ class VideoAdapter(
         private var fpsJob: Job? = null
 
         fun bind(video: VideoItem, pos: Int) {
-            ThemeEngine.applyCardSurface(b.cardRoot, palette, showBorder = prefs.folderCardStyle == FolderCardStyle.CARD_BORDER)
-            ThemeEngine.attachSpringTouch(b.cardRoot, palette.isFluid)
+            ThemeEngine.applyFolderCardAppearance(
+                b.cardRoot,
+                palette,
+                prefs.folderShape,
+                prefs.folderSurfaceStyle,
+                prefs.folderBorderEnabled
+            )
+            ThemeEngine.attachSpringTouch(b.cardRoot, palette.isFluid || prefs.designStyle == DesignStyle.COLORFUL)
             b.tvVideoTitle.text = video.title
             b.tvVideoTitle.setTextColor(palette.textPrimary)
 
@@ -227,11 +297,22 @@ class VideoAdapter(
             val savedMs = prefs.getSavedPosition(video.uriString)
             if (savedMs > 1500L && video.durationMs > 0L) {
                 b.progressWatched.visibility = View.VISIBLE
+                val d = b.root.resources.displayMetrics.density
+                val thicknessDp = prefs.progressThicknessDp
+                b.progressWatched.layoutParams = b.progressWatched.layoutParams.apply {
+                    height = (thicknessDp * d).toInt().coerceAtLeast(2)
+                }
+                b.progressWatched.progressDrawable = ThemeEngine.createProgressDrawable(
+                    d,
+                    thicknessDp,
+                    palette.primary,
+                    ColorUtils.setAlphaComponent(palette.textSecondary, 48)
+                )
                 b.progressWatched.progress = ((savedMs * 100) / video.durationMs).toInt().coerceIn(1, 100)
-                b.progressWatched.progressTintList = android.content.res.ColorStateList.valueOf(palette.primary)
             } else {
                 b.progressWatched.visibility = View.GONE
             }
+            ThemeEngine.applyFontRecursively(b.cardRoot, prefs.appFontStyle)
 
             b.btnMore.setColorFilter(palette.textSecondary)
             b.btnMore.setOnClickListener { onMoreClick(video, it) }

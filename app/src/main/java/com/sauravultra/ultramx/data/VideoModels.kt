@@ -5,7 +5,32 @@ import java.io.Serializable
 
 enum class DesignStyle(val label: String, val subtitle: String) {
     MATERIAL_3("Material 3", "Clean tonal surfaces, crisp cards & Material You"),
-    COLOROS_17_FLUID("ColorOS 17 Fluid", "Luminous glass, floating capsules & spring physics")
+    COLOROS_17_FLUID("ColorOS 17 Fluid", "Luminous glass, floating capsules & spring physics"),
+    COLORFUL("Colorful", "Vibrant multi-color folders, unique icons & lively accents")
+}
+
+enum class FolderShape(val label: String, val cornerDp: Float) {
+    SQUIRCLE("Squircle", 22f),
+    ROUND("Round", 30f),
+    SQUARE("Square", 6f)
+}
+
+enum class FolderSurfaceStyle(val label: String) {
+    SOLID("Solid"),
+    GLASS("Glass"),
+    NEUMORPH("Neumorph")
+}
+
+enum class BottomBarStyle(val label: String) {
+    FLOATING_PILL("Floating Pill"),
+    DOCKED_EDGE("Bottom Edge")
+}
+
+enum class AppFontStyle(val label: String) {
+    DEFAULT("System"),
+    SANS_MEDIUM("Modern Sans"),
+    SERIF("Editorial Serif"),
+    MONOSPACE("Tech Mono")
 }
 
 enum class ThemeBrightness(val label: String) {

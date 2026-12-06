@@ -5,16 +5,29 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.graphics.drawable.ClipDrawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
+import android.os.Build
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import com.sauravultra.ultramx.data.AccentPreset
+import com.sauravultra.ultramx.data.AppFontStyle
+import com.sauravultra.ultramx.data.BottomBarStyle
 import com.sauravultra.ultramx.data.DesignStyle
+import com.sauravultra.ultramx.data.FolderShape
+import com.sauravultra.ultramx.data.FolderSurfaceStyle
 import com.sauravultra.ultramx.data.PreferencesManager
 import com.sauravultra.ultramx.data.ThemeBrightness
 
@@ -156,7 +169,8 @@ object ThemeEngine {
         view: View,
         palette: ThemePalette,
         enabled: Boolean,
-        window: android.view.Window? = null
+        window: android.view.Window? = null,
+        topInsetPx: Int = 0
     ) {
         val d = view.resources.displayMetrics.density
         if (window != null) {
@@ -164,9 +178,10 @@ object ThemeEngine {
                 .isAppearanceLightStatusBars = !palette.isDark
         }
 
+        val hPad = (16 * d).toInt()
         if (!enabled) {
             view.background = null
-            view.setPadding(0, (4 * d).toInt(), 0, (4 * d).toInt())
+            view.setPadding(hPad, topInsetPx + (8 * d).toInt(), hPad, (8 * d).toInt())
             view.elevation = 0f
             @Suppress("DEPRECATION")
             window?.statusBarColor = palette.background
@@ -178,29 +193,29 @@ object ThemeEngine {
         val toneB: Int
         val stroke: Int
         if (palette.isDark) {
-            toneA = ColorUtils.blendARGB(palette.surfaceElevated, palette.primary, 0.34f)
-            toneB = ColorUtils.blendARGB(palette.surface, palette.secondary, 0.22f)
-            stroke = ColorUtils.setAlphaComponent(palette.secondary, 110)
+            toneA = ColorUtils.blendARGB(palette.surfaceElevated, palette.primary, 0.36f)
+            toneB = ColorUtils.blendARGB(palette.surface, palette.secondary, 0.24f)
+            stroke = ColorUtils.setAlphaComponent(palette.secondary, 115)
         } else {
-            toneA = ColorUtils.blendARGB(palette.primaryContainer, palette.primary, 0.30f)
+            toneA = ColorUtils.blendARGB(palette.primaryContainer, palette.primary, 0.32f)
             toneB = ColorUtils.blendARGB(Color.parseColor("#E2E8F0"), palette.secondary, 0.28f)
             stroke = ColorUtils.setAlphaComponent(palette.primary, 95)
         }
 
         @Suppress("DEPRECATION")
-        window?.statusBarColor = toneA
+        window?.statusBarColor = Color.TRANSPARENT
 
-        val radiusPx = (if (palette.isFluid) 24f else 20f) * d
+        val radiusPx = (if (palette.isFluid) 26f else 22f) * d
         val gradient = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             intArrayOf(toneA, toneB)
         ).apply {
-            cornerRadius = radiusPx
-            setStroke((1.2f * d).toInt().coerceAtLeast(1), stroke)
+            cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, radiusPx, radiusPx, radiusPx, radiusPx)
+            setStroke((1.1f * d).toInt().coerceAtLeast(1), stroke)
         }
         view.background = gradient
-        view.setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
-        view.elevation = if (palette.isFluid) 0f else 3f * d
+        view.setPadding(hPad, topInsetPx + (10 * d).toInt(), hPad, (12 * d).toInt())
+        view.elevation = if (palette.isFluid) 0f else 4f * d
     }
 
     fun applyCardSurface(
@@ -400,5 +415,198 @@ object ThemeEngine {
         container.addView(btnRow)
         dialog.show()
         return dialog
+    }
+
+    fun applyFolderCardAppearance(
+        view: View,
+        palette: ThemePalette,
+        shape: FolderShape,
+        surface: FolderSurfaceStyle,
+        showBorder: Boolean,
+        customTint: Int? = null,
+        clickableRipple: Boolean = true
+    ) {
+        val d = view.resources.displayMetrics.density
+        val cornerDp = when (shape) {
+            FolderShape.SQUIRCLE -> 22f
+            FolderShape.ROUND -> 34f
+            FolderShape.SQUARE -> 6f
+        }
+        val radiusPx = cornerDp * d
+        val baseColor = customTint ?: palette.surface
+
+        val bgDrawable = when (surface) {
+            FolderSurfaceStyle.SOLID -> GradientDrawable().apply {
+                this.shape = GradientDrawable.RECTANGLE
+                cornerRadius = radiusPx
+                setColor(
+                    if (customTint != null) {
+                        ColorUtils.blendARGB(palette.surface, customTint, if (palette.isDark) 0.24f else 0.16f)
+                    } else {
+                        baseColor
+                    }
+                )
+                if (showBorder) {
+                    val strokeColor = customTint?.let { ColorUtils.setAlphaComponent(it, 130) } ?: palette.strokeColor
+                    setStroke((1.1f * d).toInt().coerceAtLeast(1), strokeColor)
+                }
+            }
+            FolderSurfaceStyle.GLASS -> {
+                val top = ColorUtils.setAlphaComponent(
+                    customTint?.let { ColorUtils.blendARGB(palette.surfaceElevated, it, 0.28f) } ?: palette.surfaceGlass,
+                    if (palette.isDark) 195 else 210
+                )
+                val bottom = ColorUtils.setAlphaComponent(
+                    customTint?.let { ColorUtils.blendARGB(palette.surface, it, 0.14f) } ?: palette.surface,
+                    if (palette.isDark) 150 else 175
+                )
+                GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(top, bottom)).apply {
+                    cornerRadius = radiusPx
+                    if (showBorder) {
+                        val stroke = customTint?.let { ColorUtils.setAlphaComponent(it, 150) }
+                            ?: ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else palette.primary, if (palette.isDark) 58 else 75)
+                        setStroke((1.2f * d).toInt().coerceAtLeast(1), stroke)
+                    }
+                }
+            }
+            FolderSurfaceStyle.NEUMORPH -> {
+                val hi = if (palette.isDark) {
+                    ColorUtils.blendARGB(palette.surfaceElevated, customTint ?: Color.WHITE, 0.10f)
+                } else {
+                    ColorUtils.blendARGB(Color.WHITE, customTint ?: palette.primaryContainer, 0.14f)
+                }
+                val lo = if (palette.isDark) {
+                    ColorUtils.blendARGB(palette.background, customTint ?: palette.surface, 0.25f)
+                } else {
+                    ColorUtils.blendARGB(Color.parseColor("#DDE4EE"), customTint ?: palette.surface, 0.35f)
+                }
+                GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(hi, lo)).apply {
+                    cornerRadius = radiusPx
+                    if (showBorder) {
+                        val stroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 38)
+                        else ColorUtils.setAlphaComponent(Color.WHITE, 190)
+                        setStroke((1.4f * d).toInt().coerceAtLeast(1), stroke)
+                    }
+                }
+            }
+        }
+
+        if (clickableRipple) {
+            val rippleColor = ColorUtils.setAlphaComponent(customTint ?: palette.primary, 42)
+            val mask = GradientDrawable().apply {
+                this.shape = GradientDrawable.RECTANGLE
+                cornerRadius = radiusPx
+                setColor(Color.WHITE)
+            }
+            view.background = RippleDrawable(ColorStateList.valueOf(rippleColor), bgDrawable, mask)
+        } else {
+            view.background = bgDrawable
+        }
+
+        view.elevation = when (surface) {
+            FolderSurfaceStyle.NEUMORPH -> 7f * d
+            FolderSurfaceStyle.GLASS -> 1f * d
+            FolderSurfaceStyle.SOLID -> if (palette.isFluid) 0f else 2f * d
+        }
+    }
+
+    fun applyBottomBarStyle(
+        bar: View,
+        palette: ThemePalette,
+        style: BottomBarStyle,
+        blurEnabled: Boolean,
+        bottomInsetPx: Int = 0
+    ) {
+        val d = bar.resources.displayMetrics.density
+        val lp = bar.layoutParams as? ViewGroup.MarginLayoutParams
+        if (style == BottomBarStyle.FLOATING_PILL) {
+            lp?.setMargins((14 * d).toInt(), 0, (14 * d).toInt(), (10 * d).toInt() + bottomInsetPx)
+            bar.layoutParams = lp
+            val fill = if (blurEnabled) {
+                ColorUtils.setAlphaComponent(palette.surfaceElevated, if (palette.isDark) 210 else 222)
+            } else {
+                palette.surfaceElevated
+            }
+            val radiusPx = 30f * d
+            bar.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radiusPx
+                setColor(fill)
+                setStroke((1.1f * d).toInt().coerceAtLeast(1), palette.strokeColor)
+            }
+            bar.setPadding((6 * d).toInt(), (4 * d).toInt(), (6 * d).toInt(), (4 * d).toInt())
+            bar.elevation = 8f * d
+        } else {
+            // DOCKED_EDGE: full-width bottom edge without rounded corners or horizontal padding
+            lp?.setMargins(0, 0, 0, 0)
+            bar.layoutParams = lp
+            val fill = if (blurEnabled) {
+                ColorUtils.setAlphaComponent(palette.surfaceElevated, if (palette.isDark) 218 else 232)
+            } else {
+                palette.surfaceElevated
+            }
+            bar.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 0f
+                setColor(fill)
+                setStroke((0.8f * d).toInt().coerceAtLeast(1), palette.strokeColor)
+            }
+            bar.setPadding(0, (4 * d).toInt(), 0, (4 * d).toInt() + bottomInsetPx)
+            bar.elevation = 6f * d
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            bar.setRenderEffect(
+                if (blurEnabled) RenderEffect.createBlurEffect(18f, 18f, Shader.TileMode.CLAMP) else null
+            )
+            // Keep child icons/labels sharp by blurring only if background-only, or better:
+            // RenderEffect blurs the View and its children in Android, so clear RenderEffect on bar
+            // and use translucent frosted surface instead to avoid blurring icons/text!
+            bar.setRenderEffect(null)
+        }
+    }
+
+    fun applyFontRecursively(root: View, fontStyle: AppFontStyle) {
+        val baseTypeface = when (fontStyle) {
+            AppFontStyle.SYSTEM -> Typeface.DEFAULT
+            AppFontStyle.ROUNDED_SANS -> Typeface.SANS_SERIF
+            AppFontStyle.SERIF -> Typeface.SERIF
+            AppFontStyle.MONO -> Typeface.MONOSPACE
+        }
+        fun walk(v: View) {
+            if (v is TextView) {
+                val style = v.typeface?.style ?: Typeface.NORMAL
+                v.setTypeface(baseTypeface, style)
+            } else if (v is ViewGroup) {
+                for (i in 0 until v.childCount) {
+                    walk(v.getChildAt(i))
+                }
+            }
+        }
+        walk(root)
+    }
+
+    fun createProgressDrawable(
+        density: Float,
+        thicknessDp: Int,
+        primaryColor: Int,
+        trackColor: Int
+    ): LayerDrawable {
+        val radiusPx = (thicknessDp * density) / 2f
+        val bg = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx
+            setColor(trackColor)
+        }
+        val fg = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx
+            setColor(primaryColor)
+        }
+        val clip = ClipDrawable(fg, Gravity.START, ClipDrawable.HORIZONTAL)
+        return LayerDrawable(arrayOf(bg, clip)).apply {
+            setId(0, android.R.id.background)
+            setId(1, android.R.id.progress)
+        }
     }
 }

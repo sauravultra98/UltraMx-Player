@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.6.0
+- **Dedicated Theming Tab & Live Preview:** Separated all theming controls into a dedicated **Theming** tab in Settings (`Theming` | `Playback & OTA`) with a live Folder & Progress Bar Preview card.
+- **Seamless Status Bar Header:** Dual-Tone Header Card now bleeds edge-to-edge into the status bar with aligned 16dp content padding.
+- **Pure Black AMOLED, Custom Colors & Colorful Mode:** Added **Pure Black (AMOLED)** brightness mode, full **Custom Accent Color** picker, and **Colorful** theme mode giving every homepage folder a unique color and Material icon.
+- **Folder Shape, Surface & Columns:** Customize folder/video cards with **Squircle / Round / Square** shapes, **Solid / Glass / Neuromorph** surfaces, border toggle, and **1 / 2 / 3 column** layouts for both folders and videos.
+- **Bottom Bar, Progress Bar, Font & DPI:** Toggle between **Floating Pill** and **Bottom Edge** navigation bars (with frosted blur toggle), customize global progress thickness & player seek width, and set **App Font** and **Display DPI Scale**.
+- **Circular Profile Avatar & Cropper:** Added interactive zoom/pan cropper when picking gallery profile photos and circular outline clipping with border on the homepage.
+- **Player Bars:** Increased player top & bottom bar heights by 40% (`94dp`) and widened player seekbar (`88%` default, configurable up to `100%`).
+
 ## v1.5.0
 - Aligned `UltraMx` header padding flush with the filter chips and list cards, and moved the User Profile avatar to the top-right corner of the home header.
 - Added a **4th Bottom Tab (`About`)** with a User Profile section (customizable display name, 5 Material avatar icons, or Gallery photo picker) synced directly to the home top-right avatar, plus quick Settings & OTA access.

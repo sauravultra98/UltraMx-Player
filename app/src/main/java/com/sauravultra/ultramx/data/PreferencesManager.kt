@@ -60,6 +60,54 @@ class PreferencesManager(context: Context) {
         get() = prefs.getString(KEY_AVATAR_URI, "") ?: ""
         set(value) = prefs.edit().putString(KEY_AVATAR_URI, value).apply()
 
+    var folderShape: FolderShape
+        get() = runCatching {
+            FolderShape.valueOf(prefs.getString(KEY_FOLDER_SHAPE, FolderShape.SQUIRCLE.name)!!)
+        }.getOrDefault(FolderShape.SQUIRCLE)
+        set(value) = prefs.edit().putString(KEY_FOLDER_SHAPE, value.name).apply()
+
+    var folderSurfaceStyle: FolderSurfaceStyle
+        get() = runCatching {
+            FolderSurfaceStyle.valueOf(prefs.getString(KEY_FOLDER_SURFACE, FolderSurfaceStyle.SOLID.name)!!)
+        }.getOrDefault(FolderSurfaceStyle.SOLID)
+        set(value) = prefs.edit().putString(KEY_FOLDER_SURFACE, value.name).apply()
+
+    var folderBorderEnabled: Boolean
+        get() = prefs.getBoolean(KEY_FOLDER_BORDER, true)
+        set(value) = prefs.edit().putBoolean(KEY_FOLDER_BORDER, value).apply()
+
+    var bottomBarStyle: BottomBarStyle
+        get() = runCatching {
+            BottomBarStyle.valueOf(prefs.getString(KEY_BOTTOM_BAR_STYLE, BottomBarStyle.FLOATING_PILL.name)!!)
+        }.getOrDefault(BottomBarStyle.FLOATING_PILL)
+        set(value) = prefs.edit().putString(KEY_BOTTOM_BAR_STYLE, value.name).apply()
+
+    var bottomBarBlurEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BOTTOM_BAR_BLUR, true)
+        set(value) = prefs.edit().putBoolean(KEY_BOTTOM_BAR_BLUR, value).apply()
+
+    var homeGridColumns: Int
+        get() = prefs.getInt(KEY_HOME_GRID_COLS, 1).coerceIn(1, 3)
+        set(value) = prefs.edit().putInt(KEY_HOME_GRID_COLS, value.coerceIn(1, 3)).apply()
+
+    var progressThicknessDp: Int
+        get() = prefs.getInt(KEY_PROGRESS_THICKNESS, 8).coerceIn(4, 14)
+        set(value) = prefs.edit().putInt(KEY_PROGRESS_THICKNESS, value.coerceIn(4, 14)).apply()
+
+    var playerSeekWidthPct: Int
+        get() = prefs.getInt(KEY_PLAYER_SEEK_WIDTH_PCT, 70).coerceIn(40, 100)
+        set(value) = prefs.edit().putInt(KEY_PLAYER_SEEK_WIDTH_PCT, value.coerceIn(40, 100)).apply()
+
+    var appFontStyle: AppFontStyle
+        get() = runCatching {
+            AppFontStyle.valueOf(prefs.getString(KEY_APP_FONT, AppFontStyle.DEFAULT.name)!!)
+        }.getOrDefault(AppFontStyle.DEFAULT)
+        set(value) = prefs.edit().putString(KEY_APP_FONT, value.name).apply()
+
+    var appDpiScale: Float
+        get() = prefs.getFloat(KEY_APP_DPI_SCALE, 1.0f).coerceIn(0.80f, 1.35f)
+        set(value) = prefs.edit().putFloat(KEY_APP_DPI_SCALE, value.coerceIn(0.80f, 1.35f)).apply()
+
     var isGridView: Boolean
         get() = prefs.getBoolean(KEY_GRID_VIEW, false)
         set(value) = prefs.edit().putBoolean(KEY_GRID_VIEW, value).apply()
@@ -240,6 +288,16 @@ class PreferencesManager(context: Context) {
         private const val KEY_PROFILE_NAME = "user_profile_name"
         private const val KEY_AVATAR_INDEX = "user_avatar_index"
         private const val KEY_AVATAR_URI = "user_avatar_uri"
+        private const val KEY_FOLDER_SHAPE = "folder_shape"
+        private const val KEY_FOLDER_SURFACE = "folder_surface_style"
+        private const val KEY_FOLDER_BORDER = "folder_border_enabled"
+        private const val KEY_BOTTOM_BAR_STYLE = "bottom_bar_style"
+        private const val KEY_BOTTOM_BAR_BLUR = "bottom_bar_blur"
+        private const val KEY_HOME_GRID_COLS = "home_grid_cols"
+        private const val KEY_PROGRESS_THICKNESS = "progress_thickness_dp"
+        private const val KEY_PLAYER_SEEK_WIDTH_PCT = "player_seek_width_pct"
+        private const val KEY_APP_FONT = "app_font_style"
+        private const val KEY_APP_DPI_SCALE = "app_dpi_scale"
         private const val KEY_GRID_VIEW = "grid_view"
         private const val KEY_SORT_ORDER = "sort_order"
         private const val KEY_DECODER_MODE = "decoder_mode"

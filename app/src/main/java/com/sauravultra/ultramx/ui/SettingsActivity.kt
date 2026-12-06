@@ -1,5 +1,7 @@
 package com.sauravultra.ultramx.ui
 
+import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -10,10 +12,15 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 import com.sauravultra.ultramx.BuildConfig
+import com.sauravultra.ultramx.R
 import com.sauravultra.ultramx.UltraMxApp
 import com.sauravultra.ultramx.data.AccentPreset
+import com.sauravultra.ultramx.data.AppFontStyle
+import com.sauravultra.ultramx.data.BottomBarStyle
 import com.sauravultra.ultramx.data.DecoderMode
 import com.sauravultra.ultramx.data.DesignStyle
+import com.sauravultra.ultramx.data.FolderShape
+import com.sauravultra.ultramx.data.FolderSurfaceStyle
 import com.sauravultra.ultramx.data.ThemeBrightness
 import com.sauravultra.ultramx.databinding.ActivitySettingsBinding
 import com.sauravultra.ultramx.theme.ColorPickerDialogHelper
@@ -24,6 +31,14 @@ class SettingsActivity : AppCompatActivity() {
 
     private lateinit var b: ActivitySettingsBinding
     private val prefs get() = UltraMxApp.instance.prefs
+    private var activeTabIsTheming = true
+
+    override fun attachBaseContext(newBase: Context) {
+        val scale = UltraMxApp.instance.prefs.appDpiScale.coerceIn(0.8f, 1.35f)
+        val config = Configuration(newBase.resources.configuration)
+        config.fontScale = scale
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,12 +47,25 @@ class SettingsActivity : AppCompatActivity() {
 
         b.btnSettingsBack.setOnClickListener { finish() }
 
+        b.tabTheming.setOnClickListener {
+            activeTabIsTheming = true
+            refreshThemeUi()
+        }
+        b.tabPlaybackOta.setOnClickListener {
+            activeTabIsTheming = false
+            refreshThemeUi()
+        }
+
+        b.optMaterialDesign.setOnClickListener {
+            prefs.designStyle = DesignStyle.MATERIAL_3
+            refreshThemeUi()
+        }
         b.optFluidDesign.setOnClickListener {
             prefs.designStyle = DesignStyle.COLOROS_17_FLUID
             refreshThemeUi()
         }
-        b.optMaterialDesign.setOnClickListener {
-            prefs.designStyle = DesignStyle.MATERIAL_3
+        b.optColorfulDesign.setOnClickListener {
+            prefs.designStyle = DesignStyle.COLORFUL
             refreshThemeUi()
         }
 
@@ -45,6 +73,17 @@ class SettingsActivity : AppCompatActivity() {
             ColorPickerDialogHelper.showThemeColorDialog(this, prefs) {
                 refreshThemeUi()
             }
+        }
+
+        b.switchFolderBorder.isChecked = prefs.folderBorderEnabled
+        b.switchFolderBorder.setOnCheckedChangeListener { _, checked ->
+            prefs.folderBorderEnabled = checked
+            updateLivePreview(ThemeEngine.resolvePalette(this, prefs))
+        }
+
+        b.switchBottomBarBlur.isChecked = prefs.bottomBarBlurEnabled
+        b.switchBottomBarBlur.setOnCheckedChangeListener { _, checked ->
+            prefs.bottomBarBlurEnabled = checked
         }
 
         b.switchDualToneHeader.isChecked = prefs.dualToneHeaderEnabled
@@ -87,23 +126,51 @@ class SettingsActivity : AppCompatActivity() {
         b.btnSettingsBack.setColorFilter(palette.textPrimary)
         b.tvSettingsTitle.setTextColor(palette.textPrimary)
 
-        listOf(b.cardThemeStudio, b.cardPlaybackPrefs, b.cardOta).forEach {
+        b.themingTabContainer.visibility = if (activeTabIsTheming) View.VISIBLE else View.GONE
+        b.playbackTabContainer.visibility = if (activeTabIsTheming) View.GONE else View.VISIBLE
+
+        ThemeEngine.applyPillSurface(b.settingsTabBar, palette.surfaceElevated, palette.strokeColor, 999f)
+        styleTabPill(b.tabTheming, activeTabIsTheming, palette)
+        styleTabPill(b.tabPlaybackOta, !activeTabIsTheming, palette)
+
+        listOf(
+            b.cardLivePreview,
+            b.cardThemeStudio,
+            b.cardLayoutStudio,
+            b.cardTypographyStudio,
+            b.cardPlaybackPrefs,
+            b.cardOta
+        ).forEach {
             ThemeEngine.applyCardSurface(it, palette, clickableRipple = false)
         }
 
-        b.tvThemeSectionTitle.setTextColor(palette.textPrimary)
-        b.tvThemeSectionSub.setTextColor(palette.textSecondary)
-        b.tvBrightnessLabel.setTextColor(palette.textPrimary)
-        b.tvAccentLabel.setTextColor(palette.textPrimary)
-        b.tvFolderStyleLabel.setTextColor(palette.textPrimary)
-        b.tvPlaybackSectionTitle.setTextColor(palette.textPrimary)
-        b.tvDecoderLabel.setTextColor(palette.textPrimary)
-        b.tvDoubleTapLabel.setTextColor(palette.textPrimary)
-        b.tvOtaSectionTitle.setTextColor(palette.textPrimary)
-        b.tvCurrentVersion.setTextColor(palette.textSecondary)
+        listOf(
+            b.tvPreviewHeader,
+            b.tvThemeSectionTitle,
+            b.tvBrightnessLabel,
+            b.tvAccentLabel,
+            b.tvFolderStyleLabel,
+            b.tvFolderSurfaceLabel,
+            b.tvHomeColumnsLabel,
+            b.tvBottomBarLabel,
+            b.tvProgressThicknessLabel,
+            b.tvPlayerSeekWidthLabel,
+            b.tvFontStyleLabel,
+            b.tvDpiScaleLabel,
+            b.tvPlaybackSectionTitle,
+            b.tvDecoderLabel,
+            b.tvDoubleTapLabel,
+            b.tvOtaSectionTitle
+        ).forEach { it.setTextColor(palette.textPrimary) }
+
+        listOf(b.tvThemeSectionSub, b.tvCurrentVersion).forEach {
+            it.setTextColor(palette.textSecondary)
+        }
         b.btnCustomColor.setTextColor(palette.primary)
 
         listOf(
+            b.switchFolderBorder,
+            b.switchBottomBarBlur,
             b.switchDualToneHeader,
             b.switchShowProMeta,
             b.switchAutoResume,
@@ -113,29 +180,78 @@ class SettingsActivity : AppCompatActivity() {
             b.switchAutoOta
         ).forEach { it.setTextColor(palette.textPrimary) }
 
+        b.switchFolderBorder.isChecked = prefs.folderBorderEnabled
+        b.switchBottomBarBlur.isChecked = prefs.bottomBarBlurEnabled
         b.switchDualToneHeader.isChecked = prefs.dualToneHeaderEnabled
         b.switchShowProMeta.isChecked = prefs.showVideoProMeta
         b.btnCheckOtaNow.setBackgroundColor(palette.primary)
 
-        styleDesignOption(b.optFluidDesign, b.tvOptFluidTitle, b.tvOptFluidSub, palette.isFluid, palette)
-        styleDesignOption(b.optMaterialDesign, b.tvOptMaterialTitle, b.tvOptMaterialSub, !palette.isFluid, palette)
+        val style = prefs.designStyle
+        styleDesignOption(b.optMaterialDesign, b.tvOptMaterialTitle, b.tvOptMaterialSub, style == DesignStyle.MATERIAL_3, palette)
+        styleDesignOption(b.optFluidDesign, b.tvOptFluidTitle, b.tvOptFluidSub, style == DesignStyle.COLOROS_17_FLUID, palette)
+        styleDesignOption(b.optColorfulDesign, b.tvOptColorfulTitle, b.tvOptColorfulSub, style == DesignStyle.COLORFUL, palette)
 
         buildBrightnessChips(palette)
         buildAccentChips(palette)
-        buildFolderStyleChips(palette)
+        buildFolderShapeChips(palette)
+        buildFolderSurfaceChips(palette)
+        buildHomeColumnChips(palette)
+        buildBottomBarStyleChips(palette)
+        buildProgressThicknessChips(palette)
+        buildPlayerSeekWidthChips(palette)
+        buildFontStyleChips(palette)
+        buildDpiScaleChips(palette)
         buildDecoderChips(palette)
         buildDoubleTapChips(palette)
+
+        updateLivePreview(palette)
+        ThemeEngine.applyFontRecursively(b.settingsRoot, prefs.appFontStyle)
     }
 
-    private fun buildFolderStyleChips(palette: ThemePalette) {
-        b.folderStyleRow.removeAllViews()
-        com.sauravultra.ultramx.data.FolderCardStyle.entries.forEach { style ->
-            val selected = prefs.folderCardStyle == style
-            val chip = makeOptionChip(style.label, selected, palette, matchWeight = true) {
-                prefs.folderCardStyle = style
-                buildFolderStyleChips(palette)
-            }
-            b.folderStyleRow.addView(chip)
+    private fun updateLivePreview(palette: ThemePalette) {
+        val isColorful = prefs.designStyle == DesignStyle.COLORFUL
+        val previewAccent = if (isColorful) Color.parseColor("#FF5A5F") else palette.primary
+        ThemeEngine.applyFolderCardAppearance(
+            b.previewFolderCard,
+            palette,
+            prefs.folderShape,
+            prefs.folderSurfaceStyle,
+            prefs.folderBorderEnabled,
+            customTint = if (isColorful) previewAccent else null,
+            clickableRipple = false
+        )
+        ThemeEngine.applyPillSurface(
+            b.previewFolderBadge,
+            ColorUtils.setAlphaComponent(previewAccent, 38),
+            ColorUtils.setAlphaComponent(previewAccent, 95),
+            cornerDp = 14f
+        )
+        b.previewFolderIcon.setImageResource(if (isColorful) R.drawable.ic_avatar_cinema else R.drawable.ic_folder)
+        b.previewFolderIcon.setColorFilter(previewAccent)
+        b.previewFolderTitle.setTextColor(palette.textPrimary)
+        b.previewFolderSub.setTextColor(palette.textSecondary)
+
+        val d = resources.displayMetrics.density
+        val thicknessDp = prefs.progressThicknessDp
+        b.previewProgressBar.layoutParams = b.previewProgressBar.layoutParams.apply {
+            height = (thicknessDp * d).toInt().coerceAtLeast(3)
+        }
+        b.previewProgressBar.progressDrawable = ThemeEngine.createProgressDrawable(
+            d,
+            thicknessDp,
+            palette.primary,
+            ColorUtils.setAlphaComponent(palette.textSecondary, 48)
+        )
+        b.previewProgressBar.progress = 64
+    }
+
+    private fun styleTabPill(tab: TextView, selected: Boolean, palette: ThemePalette) {
+        if (selected) {
+            ThemeEngine.applyPillSurface(tab, palette.primary, palette.primary, 999f)
+            tab.setTextColor(Color.WHITE)
+        } else {
+            tab.background = null
+            tab.setTextColor(palette.textSecondary)
         }
     }
 
@@ -200,6 +316,103 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    private fun buildFolderShapeChips(palette: ThemePalette) {
+        b.folderShapeRow.removeAllViews()
+        FolderShape.entries.forEach { shape ->
+            val selected = prefs.folderShape == shape
+            val chip = makeOptionChip(shape.label, selected, palette, matchWeight = true) {
+                prefs.folderShape = shape
+                refreshThemeUi()
+            }
+            b.folderShapeRow.addView(chip)
+        }
+    }
+
+    private fun buildFolderSurfaceChips(palette: ThemePalette) {
+        b.folderSurfaceRow.removeAllViews()
+        FolderSurfaceStyle.entries.forEach { surface ->
+            val selected = prefs.folderSurfaceStyle == surface
+            val chip = makeOptionChip(surface.label, selected, palette, matchWeight = true) {
+                prefs.folderSurfaceStyle = surface
+                refreshThemeUi()
+            }
+            b.folderSurfaceRow.addView(chip)
+        }
+    }
+
+    private fun buildHomeColumnChips(palette: ThemePalette) {
+        b.homeColumnsRow.removeAllViews()
+        listOf(1 to "1 Col", 2 to "2 Col", 3 to "3 Col").forEach { (cols, label) ->
+            val selected = prefs.homeGridColumns == cols
+            val chip = makeOptionChip(label, selected, palette, matchWeight = true) {
+                prefs.homeGridColumns = cols
+                prefs.isGridView = cols > 1
+                buildHomeColumnChips(palette)
+            }
+            b.homeColumnsRow.addView(chip)
+        }
+    }
+
+    private fun buildBottomBarStyleChips(palette: ThemePalette) {
+        b.bottomBarStyleRow.removeAllViews()
+        BottomBarStyle.entries.forEach { style ->
+            val selected = prefs.bottomBarStyle == style
+            val chip = makeOptionChip(style.label, selected, palette, matchWeight = true) {
+                prefs.bottomBarStyle = style
+                buildBottomBarStyleChips(palette)
+            }
+            b.bottomBarStyleRow.addView(chip)
+        }
+    }
+
+    private fun buildProgressThicknessChips(palette: ThemePalette) {
+        b.progressThicknessRow.removeAllViews()
+        listOf(4 to "Thin 4dp", 8 to "Medium 8dp", 12 to "Thick 12dp").forEach { (dp, label) ->
+            val selected = prefs.progressThicknessDp == dp
+            val chip = makeOptionChip(label, selected, palette, matchWeight = true) {
+                prefs.progressThicknessDp = dp
+                refreshThemeUi()
+            }
+            b.progressThicknessRow.addView(chip)
+        }
+    }
+
+    private fun buildPlayerSeekWidthChips(palette: ThemePalette) {
+        b.playerSeekWidthRow.removeAllViews()
+        listOf(50, 70, 88, 100).forEach { pct ->
+            val selected = prefs.playerSeekWidthPct == pct
+            val chip = makeOptionChip("${pct}%", selected, palette, matchWeight = true) {
+                prefs.playerSeekWidthPct = pct
+                buildPlayerSeekWidthChips(palette)
+            }
+            b.playerSeekWidthRow.addView(chip)
+        }
+    }
+
+    private fun buildFontStyleChips(palette: ThemePalette) {
+        b.fontStyleRow.removeAllViews()
+        AppFontStyle.entries.forEach { font ->
+            val selected = prefs.appFontStyle == font
+            val chip = makeOptionChip(font.label, selected, palette) {
+                prefs.appFontStyle = font
+                refreshThemeUi()
+            }
+            b.fontStyleRow.addView(chip)
+        }
+    }
+
+    private fun buildDpiScaleChips(palette: ThemePalette) {
+        b.dpiScaleRow.removeAllViews()
+        listOf(0.85f to "0.85x", 1.0f to "1.00x", 1.15f to "1.15x", 1.30f to "1.30x").forEach { (scale, label) ->
+            val selected = kotlin.math.abs(prefs.appDpiScale - scale) < 0.03f
+            val chip = makeOptionChip(label, selected, palette, matchWeight = true) {
+                prefs.appDpiScale = scale
+                recreate()
+            }
+            b.dpiScaleRow.addView(chip)
+        }
+    }
+
     private fun buildDecoderChips(palette: ThemePalette) {
         b.decoderRow.removeAllViews()
         DecoderMode.entries.forEach { mode ->
@@ -237,7 +450,7 @@ class SettingsActivity : AppCompatActivity() {
             text = label
             textSize = 12f
             gravity = Gravity.CENTER
-            setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+            setPadding((12 * d).toInt(), (8 * d).toInt(), (12 * d).toInt(), (8 * d).toInt())
             val params = if (matchWeight) {
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             } else {
