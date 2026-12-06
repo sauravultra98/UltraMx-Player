@@ -1803,7 +1803,7 @@ class MainActivity : AppCompatActivity() {
         val radioGroup = android.widget.RadioGroup(this).apply {
             orientation = android.widget.RadioGroup.VERTICAL
         }
-        val tintList = android.content.res.ColorStateList.valueOf(palette.accent)
+        val tintList = android.content.res.ColorStateList.valueOf(palette.accent.primaryHex)
         val folderIndexByRadioId = mutableMapOf<Int, VideoFolder>()
 
         targetFolders.forEach { folder ->
@@ -1823,7 +1823,7 @@ class MainActivity : AppCompatActivity() {
             id = View.generateViewId()
             text = "+ Create New Folder"
             textSize = 14f
-            setTextColor(palette.accent)
+            setTextColor(palette.accent.primaryHex)
             buttonTintList = tintList
             setPadding((6 * d).toInt(), (8 * d).toInt(), 0, (8 * d).toInt())
         }
