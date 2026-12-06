@@ -33,6 +33,13 @@ enum class AppFontStyle(val label: String) {
     MONOSPACE("Tech Mono")
 }
 
+enum class IconPackStyle(val label: String) {
+    MATERIAL("Material"),
+    PLUMPY("Plumpy"),
+    PUI("PUI"),
+    OUTLINED("Outlined")
+}
+
 enum class ThemeBrightness(val label: String) {
     SYSTEM("Follow System"),
     LIGHT("Light"),

@@ -222,14 +222,16 @@ class SettingsActivity : AppCompatActivity() {
             customTint = if (isColorful) previewAccent else null,
             clickableRipple = false
         )
-        ThemeEngine.applyPillSurface(
-            b.previewFolderBadge,
-            ColorUtils.setAlphaComponent(previewAccent, 38),
-            ColorUtils.setAlphaComponent(previewAccent, 95),
-            cornerDp = 14f
-        )
         b.previewFolderIcon.setImageResource(if (isColorful) R.drawable.ic_avatar_cinema else R.drawable.ic_folder)
         b.previewFolderIcon.setColorFilter(previewAccent)
+        ThemeEngine.applyIconBadgeShape(
+            b.previewFolderBadge,
+            b.previewFolderIcon,
+            prefs.folderShape,
+            prefs.iconPackStyle,
+            previewAccent,
+            prefs.folderBorderEnabled
+        )
         b.previewFolderTitle.setTextColor(palette.textPrimary)
         b.previewFolderSub.setTextColor(palette.textSecondary)
 

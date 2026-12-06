@@ -17,6 +17,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.dynamicanimation.animation.DynamicAnimation
@@ -28,6 +29,7 @@ import com.sauravultra.ultramx.data.BottomBarStyle
 import com.sauravultra.ultramx.data.DesignStyle
 import com.sauravultra.ultramx.data.FolderShape
 import com.sauravultra.ultramx.data.FolderSurfaceStyle
+import com.sauravultra.ultramx.data.IconPackStyle
 import com.sauravultra.ultramx.data.PreferencesManager
 import com.sauravultra.ultramx.data.ThemeBrightness
 
@@ -69,7 +71,8 @@ object ThemeEngine {
             ThemeBrightness.LIGHT -> false
             ThemeBrightness.DARK, ThemeBrightness.AMOLED -> true
         }
-        val isAmoled = brightness == ThemeBrightness.AMOLED
+        val isAmoled = brightness == ThemeBrightness.AMOLED ||
+            (brightness == ThemeBrightness.SYSTEM && isDark && prefs.systemDarkPitchBlack)
 
         val primary = if (customHex != 0) customHex else accent.primaryHex
         val secondary = if (customHex != 0) {
@@ -170,7 +173,9 @@ object ThemeEngine {
         palette: ThemePalette,
         enabled: Boolean,
         window: android.view.Window? = null,
-        topInsetPx: Int = 0
+        topInsetPx: Int = 0,
+        blurIntensity: Int = 60,
+        liquidIntensity: Int = 55
     ) {
         val d = view.resources.displayMetrics.density
         if (window != null) {
@@ -188,30 +193,55 @@ object ThemeEngine {
             return
         }
 
-        // Rich dual-tone glass card blending two distinct harmonious tones so light mode never looks plain white
-        val toneA: Int
-        val toneB: Int
+        val liq = (liquidIntensity.coerceIn(0, 100) / 100f)
+        val blurAlpha = (245 - (blurIntensity.coerceIn(0, 100) * 0.65f)).toInt().coerceIn(165, 250)
+
+        val baseToneA: Int
+        val baseToneB: Int
         val stroke: Int
         if (palette.isDark) {
-            toneA = ColorUtils.blendARGB(palette.surfaceElevated, palette.primary, 0.36f)
-            toneB = ColorUtils.blendARGB(palette.surface, palette.secondary, 0.24f)
-            stroke = ColorUtils.setAlphaComponent(palette.secondary, 115)
+            val blendA = when (palette.designStyle) {
+                DesignStyle.COLORFUL -> 0.44f + (0.22f * liq)
+                DesignStyle.COLOROS_17_FLUID -> 0.34f + (0.18f * liq)
+                DesignStyle.MATERIAL_3 -> 0.24f + (0.14f * liq)
+            }
+            val blendB = when (palette.designStyle) {
+                DesignStyle.COLORFUL -> 0.36f + (0.18f * liq)
+                DesignStyle.COLOROS_17_FLUID -> 0.24f + (0.14f * liq)
+                DesignStyle.MATERIAL_3 -> 0.16f + (0.10f * liq)
+            }
+            baseToneA = ColorUtils.blendARGB(palette.surfaceElevated, palette.primary, blendA.coerceIn(0.1f, 0.75f))
+            baseToneB = ColorUtils.blendARGB(palette.surface, palette.secondary, blendB.coerceIn(0.1f, 0.65f))
+            stroke = ColorUtils.setAlphaComponent(palette.secondary, (70 + (110 * liq)).toInt().coerceIn(40, 210))
         } else {
-            toneA = ColorUtils.blendARGB(palette.primaryContainer, palette.primary, 0.32f)
-            toneB = ColorUtils.blendARGB(Color.parseColor("#E2E8F0"), palette.secondary, 0.28f)
-            stroke = ColorUtils.setAlphaComponent(palette.primary, 95)
+            val blendA = when (palette.designStyle) {
+                DesignStyle.COLORFUL -> 0.40f + (0.20f * liq)
+                DesignStyle.COLOROS_17_FLUID -> 0.28f + (0.16f * liq)
+                DesignStyle.MATERIAL_3 -> 0.20f + (0.12f * liq)
+            }
+            val blendB = when (palette.designStyle) {
+                DesignStyle.COLORFUL -> 0.34f + (0.18f * liq)
+                DesignStyle.COLOROS_17_FLUID -> 0.24f + (0.14f * liq)
+                DesignStyle.MATERIAL_3 -> 0.14f + (0.10f * liq)
+            }
+            baseToneA = ColorUtils.blendARGB(palette.primaryContainer, palette.primary, blendA.coerceIn(0.1f, 0.7f))
+            baseToneB = ColorUtils.blendARGB(Color.parseColor("#E2E8F0"), palette.secondary, blendB.coerceIn(0.1f, 0.6f))
+            stroke = ColorUtils.setAlphaComponent(palette.primary, (65 + (100 * liq)).toInt().coerceIn(40, 200))
         }
+
+        val toneA = ColorUtils.setAlphaComponent(baseToneA, blurAlpha)
+        val toneB = ColorUtils.setAlphaComponent(baseToneB, blurAlpha)
 
         @Suppress("DEPRECATION")
         window?.statusBarColor = Color.TRANSPARENT
 
-        val radiusPx = (if (palette.isFluid) 26f else 22f) * d
+        val radiusPx = (if (palette.isFluid || palette.designStyle == DesignStyle.COLORFUL) 26f else 20f) * d
         val gradient = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             intArrayOf(toneA, toneB)
         ).apply {
             cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, radiusPx, radiusPx, radiusPx, radiusPx)
-            setStroke((1.1f * d).toInt().coerceAtLeast(1), stroke)
+            setStroke(((1.0f + liq * 0.8f) * d).toInt().coerceAtLeast(1), stroke)
         }
         view.background = gradient
         view.setPadding(hPad, topInsetPx + (10 * d).toInt(), hPad, (12 * d).toInt())
@@ -515,55 +545,133 @@ object ThemeEngine {
         palette: ThemePalette,
         style: BottomBarStyle,
         blurEnabled: Boolean,
-        bottomInsetPx: Int = 0
+        bottomInsetPx: Int = 0,
+        surfaceStyle: FolderSurfaceStyle = FolderSurfaceStyle.GLASS,
+        blurIntensity: Int = 70,
+        liquidIntensity: Int = 50
     ) {
         val d = bar.resources.displayMetrics.density
         val lp = bar.layoutParams as? ViewGroup.MarginLayoutParams
+        val liq = (liquidIntensity.coerceIn(0, 100) / 100f)
+        val alpha = if (blurEnabled) {
+            (248 - (blurIntensity.coerceIn(0, 100) * 0.78f)).toInt().coerceIn(155, 248)
+        } else {
+            255
+        }
+        val radiusPx = if (style == BottomBarStyle.FLOATING_PILL) 30f * d else 0f
+
         if (style == BottomBarStyle.FLOATING_PILL) {
             lp?.setMargins((14 * d).toInt(), 0, (14 * d).toInt(), (10 * d).toInt() + bottomInsetPx)
             bar.layoutParams = lp
-            val fill = if (blurEnabled) {
-                ColorUtils.setAlphaComponent(palette.surfaceElevated, if (palette.isDark) 210 else 222)
-            } else {
-                palette.surfaceElevated
-            }
-            val radiusPx = 30f * d
-            bar.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = radiusPx
-                setColor(fill)
-                setStroke((1.1f * d).toInt().coerceAtLeast(1), palette.strokeColor)
-            }
             bar.setPadding((6 * d).toInt(), (4 * d).toInt(), (6 * d).toInt(), (4 * d).toInt())
-            bar.elevation = 8f * d
         } else {
-            // DOCKED_EDGE: full-width bottom edge without rounded corners or horizontal padding
             lp?.setMargins(0, 0, 0, 0)
             bar.layoutParams = lp
-            val fill = if (blurEnabled) {
-                ColorUtils.setAlphaComponent(palette.surfaceElevated, if (palette.isDark) 218 else 232)
-            } else {
-                palette.surfaceElevated
-            }
-            bar.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 0f
-                setColor(fill)
-                setStroke((0.8f * d).toInt().coerceAtLeast(1), palette.strokeColor)
-            }
             bar.setPadding(0, (4 * d).toInt(), 0, (4 * d).toInt() + bottomInsetPx)
-            bar.elevation = 6f * d
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            bar.setRenderEffect(
-                if (blurEnabled) RenderEffect.createBlurEffect(18f, 18f, Shader.TileMode.CLAMP) else null
-            )
-            // Keep child icons/labels sharp by blurring only if background-only, or better:
-            // RenderEffect blurs the View and its children in Android, so clear RenderEffect on bar
-            // and use translucent frosted surface instead to avoid blurring icons/text!
-            bar.setRenderEffect(null)
+        bar.background = when (surfaceStyle) {
+            FolderSurfaceStyle.SOLID -> GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radiusPx
+                setColor(ColorUtils.setAlphaComponent(palette.surfaceElevated, alpha))
+                setStroke((1.0f * d).toInt().coerceAtLeast(1), palette.strokeColor)
+            }
+            FolderSurfaceStyle.GLASS -> {
+                val top = ColorUtils.setAlphaComponent(
+                    ColorUtils.blendARGB(palette.surfaceElevated, palette.primary, 0.08f + 0.16f * liq),
+                    alpha
+                )
+                val bottom = ColorUtils.setAlphaComponent(
+                    ColorUtils.blendARGB(palette.surface, palette.secondary, 0.04f + 0.10f * liq),
+                    alpha
+                )
+                GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(top, bottom)).apply {
+                    cornerRadius = radiusPx
+                    val stroke = ColorUtils.setAlphaComponent(
+                        if (palette.isDark) Color.WHITE else palette.primary,
+                        (48 + 90 * liq).toInt().coerceIn(30, 180)
+                    )
+                    setStroke(((1.0f + 0.6f * liq) * d).toInt().coerceAtLeast(1), stroke)
+                }
+            }
+            FolderSurfaceStyle.NEUMORPH -> {
+                val hi = ColorUtils.setAlphaComponent(
+                    if (palette.isDark) ColorUtils.blendARGB(palette.surfaceElevated, Color.WHITE, 0.08f)
+                    else Color.WHITE,
+                    alpha
+                )
+                val lo = ColorUtils.setAlphaComponent(
+                    if (palette.isDark) palette.background else Color.parseColor("#DDE4EE"),
+                    alpha
+                )
+                GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(hi, lo)).apply {
+                    cornerRadius = radiusPx
+                    setStroke((1.3f * d).toInt().coerceAtLeast(1), palette.strokeColor)
+                }
+            }
         }
+
+        bar.elevation = when (surfaceStyle) {
+            FolderSurfaceStyle.NEUMORPH -> 10f * d
+            FolderSurfaceStyle.GLASS -> 6f * d
+            FolderSurfaceStyle.SOLID -> 8f * d
+        }
+    }
+
+    fun applyIconBadgeShape(
+        badge: View,
+        icon: ImageView,
+        shape: FolderShape,
+        pack: IconPackStyle,
+        accentColor: Int,
+        showBorder: Boolean
+    ) {
+        val d = badge.resources.displayMetrics.density
+        val cornerPx = when (shape) {
+            FolderShape.SQUARE -> 4f * d
+            FolderShape.SQUIRCLE -> 14f * d
+            FolderShape.ROUND -> 999f * d
+        }
+        val fillAlpha = when (pack) {
+            IconPackStyle.MATERIAL -> 38
+            IconPackStyle.PLUMPY -> 74
+            IconPackStyle.PUI -> 26
+            IconPackStyle.OUTLINED -> 0
+        }
+        val strokeAlpha = when (pack) {
+            IconPackStyle.MATERIAL -> 95
+            IconPackStyle.PLUMPY -> 150
+            IconPackStyle.PUI -> 185
+            IconPackStyle.OUTLINED -> 210
+        }
+        val strokeDp = when (pack) {
+            IconPackStyle.MATERIAL -> 1.0f
+            IconPackStyle.PLUMPY -> 1.5f
+            IconPackStyle.PUI -> 1.2f
+            IconPackStyle.OUTLINED -> 1.8f
+        }
+        badge.background = GradientDrawable().apply {
+            this.shape = GradientDrawable.RECTANGLE
+            cornerRadius = cornerPx
+            setColor(ColorUtils.setAlphaComponent(accentColor, fillAlpha))
+            if (showBorder || pack == IconPackStyle.OUTLINED || pack == IconPackStyle.PUI) {
+                setStroke((strokeDp * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(accentColor, strokeAlpha))
+            }
+        }
+        applyIconPackToBarIcon(icon, pack)
+    }
+
+    fun applyIconPackToBarIcon(icon: ImageView, pack: IconPackStyle) {
+        val scale = when (pack) {
+            IconPackStyle.MATERIAL -> 1.0f
+            IconPackStyle.PLUMPY -> 1.15f
+            IconPackStyle.PUI -> 0.92f
+            IconPackStyle.OUTLINED -> 0.96f
+        }
+        icon.scaleX = scale
+        icon.scaleY = scale
+        icon.alpha = if (pack == IconPackStyle.OUTLINED) 0.86f else 1.0f
     }
 
     fun applyFontRecursively(root: View, fontStyle: AppFontStyle) {

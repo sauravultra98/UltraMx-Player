@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.9.0
+- **Icon Badge Shapes & Global Icon Packs:** Folder icon badges now support `Square` (`4dp`), `Squircle` (`14dp`), and `Round` (`circle`) shapes, plus global **Icon Packs** (`Material`, `Plumpy`, `PUI`, `Outlined`) applied across the app.
+- **Card-Based Themes Tab with Per-Section Previews:** Reorganized the Themes tab into 5 clean cards (**Theme & Colors**, **Folder & Icon Style**, **Dual-Tone Header & Bottom Bar**, **Video Card & Player Bars**, **Typography & DPI**), each with its own live preview.
+- **Pitch Black on System Dark + Dual-Tone & Bottom Bar Intensities:** Added **Pitch Black when System Dark** toggle, theme-reactive **Dual-Tone Header**, SeekBar sliders for **Blur Intensity** & **Liquid Intensity** on both Dual-Tone Header and Bottom Bar, and **Solid / Glass / Neuromorph** surface selection for the Bottom Bar.
+- **Interactive Sliders & Title Bar Width:** Added SeekBar sliders for **Progress Bar Thickness**, **Player Title Bar Width**, and **Player Seek Bar Width**.
+- **Folder Hide / Unhide & Delete:** Long-press any homepage folder to **Hide / Unhide** or **Delete** its videos, with a **Show Hidden Folders** toggle in the top menu.
+- **Cleaner Video Rows & Retained Player State:** Removed the heart icon from video rows so full titles and metadata are readable, and retained last-played **Brightness** and **Audio Volume/Boost** across videos.
+
 ## v1.8.0
 - **In-App Themes Tab (Bottom Tabs Always Visible):** Clicking the **Themes** bottom tab now opens the full live Theme & Layout studio right inside `MainActivity` with the bottom navigation bar remaining visible.
 - **Compact Dual Preview (Homepage Folder + Video Card):** Added a smaller, compact live preview showing both a Homepage Folder Card and an Inside-Folder Video Card + Progress Bar in both the Themes tab and Settings.

@@ -174,10 +174,17 @@ class MainActivity : AppCompatActivity() {
 
         palette = ThemeEngine.resolvePalette(this, prefs)
 
-        folderAdapter = FolderAdapter(prefs, palette) { folder ->
-            activeFolder = folder
-            renderCurrentView()
-        }
+        folderAdapter = FolderAdapter(
+            prefs = prefs,
+            palette = palette,
+            onFolderClick = { folder ->
+                activeFolder = folder
+                renderCurrentView()
+            },
+            onFolderLongClick = { folder, _ ->
+                showFolderMenu(folder)
+            }
+        )
 
         videoAdapter = VideoAdapter(
             prefs = prefs,
@@ -478,6 +485,15 @@ class MainActivity : AppCompatActivity() {
                 renderCurrentView()
             }
         })
+        root.addView(MaterialSwitch(this).apply {
+            text = "Show Hidden Folders"
+            setTextColor(palette.textPrimary)
+            isChecked = prefs.showHiddenFolders
+            setOnCheckedChangeListener { _, checked ->
+                prefs.showHiddenFolders = checked
+                renderCurrentView()
+            }
+        })
 
         root.addView(
             makeGridRow(
@@ -566,7 +582,9 @@ class MainActivity : AppCompatActivity() {
             palette,
             prefs.dualToneHeaderEnabled,
             window,
-            topInsetPx = statusBarInsetPx
+            topInsetPx = statusBarInsetPx,
+            blurIntensity = prefs.dualToneBlurIntensity,
+            liquidIntensity = prefs.dualToneLiquidIntensity
         )
 
         b.tvAppTitle.setTextColor(palette.textPrimary)
@@ -582,7 +600,10 @@ class MainActivity : AppCompatActivity() {
         b.tvQuickSearchLabel.setTextColor(palette.textSecondary)
 
         listOf(b.btnSearchToggle, b.btnHeaderMenu, b.btnBackToFolders, b.btnClearSearch)
-            .forEach { it.setColorFilter(palette.textPrimary) }
+            .forEach {
+                it.setColorFilter(palette.textPrimary)
+                ThemeEngine.applyIconPackToBarIcon(it, prefs.iconPackStyle)
+            }
 
         buildKmFilterChips()
 
@@ -634,8 +655,15 @@ class MainActivity : AppCompatActivity() {
             palette,
             prefs.bottomBarStyle,
             prefs.bottomBarBlurEnabled,
-            navBarInsetPx
+            navBarInsetPx,
+            surfaceStyle = prefs.bottomBarSurfaceStyle,
+            blurIntensity = prefs.bottomBarBlurIntensity,
+            liquidIntensity = prefs.bottomBarLiquidIntensity
         )
+
+        listOf(b.ivNavFolders, b.ivNavVideos, b.ivNavStreams, b.ivNavAbout).forEach {
+            ThemeEngine.applyIconPackToBarIcon(it, prefs.iconPackStyle)
+        }
 
         ThemeEngine.applyFontRecursively(b.rootContainer, prefs.appFontStyle)
         updateNavSelection()
@@ -917,7 +945,10 @@ class MainActivity : AppCompatActivity() {
         val cols = prefs.homeGridColumns.coerceIn(1, 3)
         if (currentTab == Tab.FOLDERS && activeFolder == null) {
             b.folderHeaderBar.visibility = View.GONE
-            val filtered = if (q.isEmpty()) allFolders else allFolders.filter {
+            val visibleFolders = allFolders.filter {
+                prefs.showHiddenFolders || !prefs.isFolderHidden(it.bucketId)
+            }
+            val filtered = if (q.isEmpty()) visibleFolders else visibleFolders.filter {
                 it.name.lowercase(Locale.ROOT).contains(q)
             }
             if (filtered.isEmpty()) {
@@ -1036,112 +1067,91 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderHomeThemesTab() {
         val d = resources.displayMetrics.density
-        ThemeEngine.applyCardSurface(b.homeThemePreviewCard, palette, clickableRipple = false)
-        ThemeEngine.applyCardSurface(b.homeThemeControlsCard, palette, clickableRipple = false)
-        b.tvHomeThemePreviewTitle.setTextColor(palette.textPrimary)
+        b.homeThemePreviewCard.visibility = View.GONE
+        b.homeThemeControlsCard.background = null
+        b.homeThemeControlsCard.elevation = 0f
+        b.homeThemeControlsCard.setPadding(0, 0, 0, 0)
         b.btnOpenPlaybackSettings.setBackgroundColor(palette.primary)
 
-        // Compact Homepage Folder Preview
-        val isColorful = prefs.designStyle == DesignStyle.COLORFUL
-        val previewAccent = if (isColorful) Color.parseColor("#FF5A5F") else palette.primary
-        ThemeEngine.applyFolderCardAppearance(
-            b.homePreviewFolderCard,
-            palette,
-            prefs.folderShape,
-            prefs.folderSurfaceStyle,
-            prefs.folderBorderEnabled,
-            customTint = if (isColorful) previewAccent else null,
-            clickableRipple = false
-        )
-        ThemeEngine.applyPillSurface(
-            b.homePreviewFolderBadge,
-            ColorUtils.setAlphaComponent(previewAccent, 38),
-            ColorUtils.setAlphaComponent(previewAccent, 95),
-            cornerDp = 12f
-        )
-        b.homePreviewFolderIcon.setImageResource(if (isColorful) R.drawable.ic_avatar_cinema else R.drawable.ic_folder)
-        b.homePreviewFolderIcon.setColorFilter(previewAccent)
-        b.homePreviewFolderTitle.setTextColor(palette.textPrimary)
-        b.homePreviewFolderSub.setTextColor(palette.textSecondary)
-
-        // Compact Video Card Preview (Inside Folder)
-        ThemeEngine.applyCardSurface(b.homePreviewVideoCard, palette, showBorder = true, clickableRipple = false)
-        ThemeEngine.applyPillSurface(
-            b.homePreviewVideoThumb,
-            ColorUtils.setAlphaComponent(palette.primary, 26),
-            palette.strokeColor,
-            10f
-        )
-        b.homePreviewVideoThumb.setColorFilter(palette.primary)
-        b.homePreviewVideoTitle.setTextColor(palette.textPrimary)
-        b.homePreviewVideoMeta.setTextColor(palette.textSecondary)
-        b.homePreviewVideoMeta.text = if (prefs.showVideoProMeta) "4K • 60fps • 1.8 GB" else "Movies 4K HDR"
-
-        val thicknessDp = prefs.progressThicknessDp
-        b.homePreviewProgressBar.layoutParams = b.homePreviewProgressBar.layoutParams.apply {
-            height = (thicknessDp * d).toInt().coerceAtLeast(3)
-        }
-        b.homePreviewProgressBar.progressDrawable = ThemeEngine.createProgressDrawable(
-            d,
-            thicknessDp,
-            palette.primary,
-            ColorUtils.setAlphaComponent(palette.textSecondary, 48)
-        )
-        b.homePreviewProgressBar.progress = 64
-
-        // Build Live Theme & Layout Controls
         b.homeThemeControlsCard.removeAllViews()
 
-        fun addSectionTitle(title: String) {
-            b.homeThemeControlsCard.addView(TextView(this).apply {
+        fun refreshAll() {
+            applyTheme()
+            renderHomeThemesTab()
+        }
+
+        fun createCard(title: String, subtitle: String? = null): LinearLayout {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding((14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (12 * d).toInt() }
+            }
+            ThemeEngine.applyCardSurface(card, palette, clickableRipple = false)
+            card.addView(TextView(this).apply {
                 text = title
-                textSize = 12.5f
+                textSize = 15f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(palette.textPrimary)
+            })
+            if (!subtitle.isNullOrBlank()) {
+                card.addView(TextView(this).apply {
+                    text = subtitle
+                    textSize = 11.5f
+                    setTextColor(palette.textSecondary)
+                    setPadding(0, (2 * d).toInt(), 0, (8 * d).toInt())
+                })
+            }
+            b.homeThemeControlsCard.addView(card)
+            return card
+        }
+
+        fun addSubTitle(parent: LinearLayout, label: String) {
+            parent.addView(TextView(this).apply {
+                text = label
+                textSize = 12f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(palette.textPrimary)
                 setPadding(0, (10 * d).toInt(), 0, (6 * d).toInt())
             })
         }
 
-        fun addChipRow(items: List<Triple<String, Boolean, () -> Unit>>, scrollable: Boolean = false) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-            }
+        fun addChipRow(parent: LinearLayout, items: List<Triple<String, Boolean, () -> Unit>>, scrollable: Boolean = false) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             items.forEach { (label, selected, onClick) ->
-                val chip = TextView(this).apply {
+                row.addView(TextView(this).apply {
                     text = label
                     textSize = 11.5f
                     gravity = Gravity.CENTER
                     setPadding((10 * d).toInt(), (7 * d).toInt(), (10 * d).toInt(), (7 * d).toInt())
                     layoutParams = if (scrollable) {
-                        LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.WRAP_CONTENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { marginEnd = (6 * d).toInt() }
+                        LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                            .apply { marginEnd = (6 * d).toInt() }
                     } else {
-                        LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                            marginEnd = (6 * d).toInt()
-                        }
+                        LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                            .apply { marginEnd = (6 * d).toInt() }
                     }
                     val fill = if (selected) palette.primary else palette.surfaceElevated
                     val stroke = if (selected) palette.primary else palette.strokeColor
                     ThemeEngine.applyPillSurface(this, fill, stroke, 999f, palette.primary)
                     setTextColor(if (selected) Color.WHITE else palette.textPrimary)
                     setOnClickListener { onClick() }
-                }
-                row.addView(chip)
+                })
             }
             if (scrollable) {
-                b.homeThemeControlsCard.addView(android.widget.HorizontalScrollView(this).apply {
+                parent.addView(android.widget.HorizontalScrollView(this).apply {
                     isHorizontalScrollBarEnabled = false
                     addView(row)
                 })
             } else {
-                b.homeThemeControlsCard.addView(row)
+                parent.addView(row)
             }
         }
 
-        fun addToggle(label: String, checked: Boolean, onToggle: (Boolean) -> Unit) {
-            b.homeThemeControlsCard.addView(MaterialSwitch(this).apply {
+        fun addToggle(parent: LinearLayout, label: String, checked: Boolean, onToggle: (Boolean) -> Unit) {
+            parent.addView(MaterialSwitch(this).apply {
                 text = label
                 textSize = 13f
                 setTextColor(palette.textPrimary)
@@ -1150,13 +1160,87 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
-        fun refreshAll() {
-            applyTheme()
-            renderHomeThemesTab()
+        fun addSeekSlider(
+            parent: LinearLayout,
+            label: String,
+            minVal: Int,
+            maxVal: Int,
+            currentVal: Int,
+            unit: String,
+            onCommit: (Int) -> Unit
+        ) {
+            val headerRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, (8 * d).toInt(), 0, (2 * d).toInt())
+            }
+            val tvLabel = TextView(this).apply {
+                text = label
+                textSize = 12f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(palette.textPrimary)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val tvVal = TextView(this).apply {
+                text = "$currentVal$unit"
+                textSize = 12f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(palette.primary)
+            }
+            headerRow.addView(tvLabel)
+            headerRow.addView(tvVal)
+            parent.addView(headerRow)
+
+            val sb = SeekBar(this).apply {
+                max = (maxVal - minVal).coerceAtLeast(1)
+                progress = (currentVal - minVal).coerceIn(0, max)
+                progressDrawable = ThemeEngine.createProgressDrawable(
+                    d,
+                    prefs.progressThicknessDp,
+                    palette.primary,
+                    ColorUtils.setAlphaComponent(palette.textSecondary, 45)
+                )
+                thumbTintList = android.content.res.ColorStateList.valueOf(palette.primary)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                        tvVal.text = "${minVal + p}$unit"
+                    }
+                    override fun onStartTrackingTouch(s: SeekBar?) {}
+                    override fun onStopTrackingTouch(s: SeekBar?) {
+                        onCommit(minVal + (s?.progress ?: 0))
+                    }
+                })
+            }
+            parent.addView(sb)
         }
 
-        addSectionTitle("Design Style")
+        // CARD 1: Design Style, Brightness (incl. System Dark Pitch Black) & Accent Color
+        val cardDesign = createCard("Theme, Brightness & Colors", "Preview updates live across the app")
+        val themePreviewBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                .apply { bottomMargin = (6 * d).toInt() }
+        }
+        ThemeEngine.applyCardSurface(themePreviewBar, palette, cornerDp = 16f, elevated = true, clickableRipple = false)
+        val dotPreview = View(this).apply {
+            val sz = (20 * d).toInt()
+            layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = (10 * d).toInt() }
+        }
+        ThemeEngine.applyPillSurface(dotPreview, palette.primary, Color.WHITE, 999f)
+        themePreviewBar.addView(dotPreview)
+        themePreviewBar.addView(TextView(this).apply {
+            text = "${prefs.designStyle.label} • ${if (palette.isAmoled) "Pitch Black" else if (palette.isDark) "Dark" else "Light"}"
+            textSize = 12f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textPrimary)
+        })
+        cardDesign.addView(themePreviewBar)
+
+        addSubTitle(cardDesign, "Design Style")
         addChipRow(
+            cardDesign,
             listOf(
                 Triple("Material 3", prefs.designStyle == DesignStyle.MATERIAL_3) {
                     prefs.designStyle = DesignStyle.MATERIAL_3; refreshAll()
@@ -1170,8 +1254,9 @@ class MainActivity : AppCompatActivity() {
             )
         )
 
-        addSectionTitle("Brightness (incl. Pure Black)")
+        addSubTitle(cardDesign, "Surface Brightness")
         addChipRow(
+            cardDesign,
             com.sauravultra.ultramx.data.ThemeBrightness.entries.map { mode ->
                 Triple(mode.label, prefs.themeBrightness == mode) {
                     prefs.themeBrightness = mode
@@ -1181,8 +1266,11 @@ class MainActivity : AppCompatActivity() {
             },
             scrollable = true
         )
+        addToggle(cardDesign, "Pitch Black when System Dark", prefs.systemDarkPitchBlack) {
+            prefs.systemDarkPitchBlack = it; refreshAll()
+        }
 
-        addSectionTitle("Accent & Custom Color")
+        addSubTitle(cardDesign, "Accent & Custom Color")
         val accentRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1220,13 +1308,70 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
-        b.homeThemeControlsCard.addView(android.widget.HorizontalScrollView(this).apply {
+        cardDesign.addView(android.widget.HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             addView(accentRow)
         })
 
-        addSectionTitle("Homepage Folder Shape")
+        // CARD 2: Homepage Folder, Icon Badge Shape & App Icon Pack
+        val cardFolder = createCard("Homepage Folder & Icon Style", "Applies to homepage folders & app icons")
+        val isColorful = prefs.designStyle == DesignStyle.COLORFUL
+        val previewAccent = if (isColorful) Color.parseColor("#FF5A5F") else palette.primary
+        val folderPreview = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                .apply { bottomMargin = (6 * d).toInt() }
+        }
+        ThemeEngine.applyFolderCardAppearance(
+            folderPreview,
+            palette,
+            prefs.folderShape,
+            prefs.folderSurfaceStyle,
+            prefs.folderBorderEnabled,
+            customTint = if (isColorful) previewAccent else null,
+            clickableRipple = false
+        )
+        val badgePreview = android.widget.FrameLayout(this).apply {
+            val sz = (40 * d).toInt()
+            layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = (10 * d).toInt() }
+        }
+        val ivFolderPrev = ImageView(this).apply {
+            val sz = (22 * d).toInt()
+            layoutParams = android.widget.FrameLayout.LayoutParams(sz, sz, Gravity.CENTER)
+            setImageResource(if (isColorful) R.drawable.ic_avatar_cinema else R.drawable.ic_folder)
+            setColorFilter(previewAccent)
+        }
+        badgePreview.addView(ivFolderPrev)
+        ThemeEngine.applyIconBadgeShape(
+            badgePreview,
+            ivFolderPrev,
+            prefs.folderShape,
+            prefs.iconPackStyle,
+            previewAccent,
+            prefs.folderBorderEnabled
+        )
+        folderPreview.addView(badgePreview)
+        folderPreview.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(TextView(this@MainActivity).apply {
+                text = "Movies 4K HDR"
+                textSize = 13f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(palette.textPrimary)
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "${prefs.folderShape.label} • ${prefs.iconPackStyle.label} Icons"
+                textSize = 11f
+                setTextColor(palette.textSecondary)
+            })
+        })
+        cardFolder.addView(folderPreview)
+
+        addSubTitle(cardFolder, "Folder & Icon Shape")
         addChipRow(
+            cardFolder,
             com.sauravultra.ultramx.data.FolderShape.entries.map { s ->
                 Triple(s.label, prefs.folderShape == s) {
                     prefs.folderShape = s; refreshAll()
@@ -1234,21 +1379,33 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
-        addSectionTitle("Homepage Folder Surface")
+        addSubTitle(cardFolder, "App Icon Pack (Global)")
         addChipRow(
+            cardFolder,
+            com.sauravultra.ultramx.data.IconPackStyle.entries.map { p ->
+                Triple(p.label, prefs.iconPackStyle == p) {
+                    prefs.iconPackStyle = p; refreshAll()
+                }
+            },
+            scrollable = true
+        )
+
+        addSubTitle(cardFolder, "Folder Card Surface")
+        addChipRow(
+            cardFolder,
             com.sauravultra.ultramx.data.FolderSurfaceStyle.entries.map { s ->
                 Triple(s.label, prefs.folderSurfaceStyle == s) {
                     prefs.folderSurfaceStyle = s; refreshAll()
                 }
             }
         )
-
-        addToggle("Folder Border", prefs.folderBorderEnabled) {
+        addToggle(cardFolder, "Folder & Icon Border", prefs.folderBorderEnabled) {
             prefs.folderBorderEnabled = it; refreshAll()
         }
 
-        addSectionTitle("Homepage Folder Columns")
+        addSubTitle(cardFolder, "Homepage Folder Columns")
         addChipRow(
+            cardFolder,
             listOf(1, 2, 3).map { c ->
                 Triple("$c Col", prefs.homeGridColumns == c) {
                     prefs.homeGridColumns = c; refreshAll()
@@ -1256,8 +1413,132 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
-        addSectionTitle("Video List / Grid Columns")
+        // CARD 3: Dual-Tone Header & Bottom Navigation Bar
+        val cardBars = createCard("Dual-Tone Header & Bottom Bar", "Live blur, liquid glass & surface controls")
+        val headerPreview = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (42 * d).toInt())
+                .apply { bottomMargin = (6 * d).toInt() }
+        }
+        ThemeEngine.applyDualToneGlassHeader(
+            headerPreview,
+            palette,
+            prefs.dualToneHeaderEnabled,
+            window = null,
+            topInsetPx = 0,
+            blurIntensity = prefs.dualToneBlurIntensity,
+            liquidIntensity = prefs.dualToneLiquidIntensity
+        )
+        headerPreview.addView(TextView(this).apply {
+            text = "Dual-Tone Header Preview"
+            textSize = 12f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textPrimary)
+        })
+        cardBars.addView(headerPreview)
+
+        val bottomPreview = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (44 * d).toInt())
+                .apply { bottomMargin = (4 * d).toInt() }
+        }
+        ThemeEngine.applyBottomBarStyle(
+            bottomPreview,
+            palette,
+            prefs.bottomBarStyle,
+            prefs.bottomBarBlurEnabled,
+            0,
+            surfaceStyle = prefs.bottomBarSurfaceStyle,
+            blurIntensity = prefs.bottomBarBlurIntensity,
+            liquidIntensity = prefs.bottomBarLiquidIntensity
+        )
+        bottomPreview.addView(TextView(this).apply {
+            text = "Bottom Bar (${prefs.bottomBarSurfaceStyle.label})"
+            textSize = 12f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.primary)
+        })
+        cardBars.addView(bottomPreview)
+
+        addToggle(cardBars, "Dual-Tone Status Bar Header", prefs.dualToneHeaderEnabled) {
+            prefs.dualToneHeaderEnabled = it; refreshAll()
+        }
+        addSeekSlider(cardBars, "Dual-Tone Blur Intensity", 0, 100, prefs.dualToneBlurIntensity, "%") {
+            prefs.dualToneBlurIntensity = it; refreshAll()
+        }
+        addSeekSlider(cardBars, "Dual-Tone Liquid Intensity", 0, 100, prefs.dualToneLiquidIntensity, "%") {
+            prefs.dualToneLiquidIntensity = it; refreshAll()
+        }
+
+        addSubTitle(cardBars, "Bottom Bar Shape")
         addChipRow(
+            cardBars,
+            com.sauravultra.ultramx.data.BottomBarStyle.entries.map { s ->
+                Triple(s.label, prefs.bottomBarStyle == s) {
+                    prefs.bottomBarStyle = s; refreshAll()
+                }
+            }
+        )
+        addSubTitle(cardBars, "Bottom Bar Card Surface")
+        addChipRow(
+            cardBars,
+            com.sauravultra.ultramx.data.FolderSurfaceStyle.entries.map { s ->
+                Triple(s.label, prefs.bottomBarSurfaceStyle == s) {
+                    prefs.bottomBarSurfaceStyle = s; refreshAll()
+                }
+            }
+        )
+        addToggle(cardBars, "Frosted Blur on Bottom Bar", prefs.bottomBarBlurEnabled) {
+            prefs.bottomBarBlurEnabled = it; refreshAll()
+        }
+        addSeekSlider(cardBars, "Bottom Bar Blur Intensity", 0, 100, prefs.bottomBarBlurIntensity, "%") {
+            prefs.bottomBarBlurIntensity = it; refreshAll()
+        }
+        addSeekSlider(cardBars, "Bottom Bar Liquid Intensity", 0, 100, prefs.bottomBarLiquidIntensity, "%") {
+            prefs.bottomBarLiquidIntensity = it; refreshAll()
+        }
+
+        // CARD 4: Video Card, Progress Bar & Player Bars
+        val cardVideo = createCard("Video Card, Progress & Player Bars", "Inside-folder cards, seek & title widths")
+        val vidPreview = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                .apply { bottomMargin = (6 * d).toInt() }
+        }
+        ThemeEngine.applyCardSurface(vidPreview, palette, showBorder = true, clickableRipple = false)
+        vidPreview.addView(TextView(this).apply {
+            text = "Sample_Video_4K.mkv"
+            textSize = 12.5f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textPrimary)
+        })
+        vidPreview.addView(TextView(this).apply {
+            text = if (prefs.showVideoProMeta) "4K • 60fps • 1.8 GB • Movies" else "Movies"
+            textSize = 10.5f
+            setTextColor(palette.textSecondary)
+        })
+        vidPreview.addView(android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (prefs.progressThicknessDp * d).toInt().coerceAtLeast(3)
+            ).apply { topMargin = (6 * d).toInt() }
+            max = 100
+            progress = 68
+            progressDrawable = ThemeEngine.createProgressDrawable(
+                d,
+                prefs.progressThicknessDp,
+                palette.primary,
+                ColorUtils.setAlphaComponent(palette.textSecondary, 48)
+            )
+        })
+        cardVideo.addView(vidPreview)
+
+        addSubTitle(cardVideo, "Video List / Grid Columns")
+        addChipRow(
+            cardVideo,
             listOf(1, 2, 3).map { c ->
                 Triple("$c Col", prefs.videoGridColumns == c) {
                     prefs.videoGridColumns = c
@@ -1266,45 +1547,33 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         )
-
-        addSectionTitle("Bottom Navigation Style")
-        addChipRow(
-            com.sauravultra.ultramx.data.BottomBarStyle.entries.map { s ->
-                Triple(s.label, prefs.bottomBarStyle == s) {
-                    prefs.bottomBarStyle = s; refreshAll()
-                }
-            }
-        )
-        addToggle("Frosted Blur on Bottom Bar", prefs.bottomBarBlurEnabled) {
-            prefs.bottomBarBlurEnabled = it; refreshAll()
-        }
-        addToggle("Dual-Tone Status Bar Header", prefs.dualToneHeaderEnabled) {
-            prefs.dualToneHeaderEnabled = it; refreshAll()
-        }
-        addToggle("Show FPS, Size & Quality Badges", prefs.showVideoProMeta) {
+        addToggle(cardVideo, "Show FPS, Size & Quality Badges", prefs.showVideoProMeta) {
             prefs.showVideoProMeta = it; refreshAll()
         }
+        addSeekSlider(cardVideo, "Progress Bar Thickness", 4, 14, prefs.progressThicknessDp, "dp") {
+            prefs.progressThicknessDp = it; refreshAll()
+        }
+        addSeekSlider(cardVideo, "Player Title Bar Width", 50, 100, prefs.playerTopBarWidthPct, "%") {
+            prefs.playerTopBarWidthPct = it; refreshAll()
+        }
+        addSeekSlider(cardVideo, "Player Seek Bar Width", 50, 100, prefs.playerSeekWidthPct, "%") {
+            prefs.playerSeekWidthPct = it; refreshAll()
+        }
 
-        addSectionTitle("Progress Bar Thickness")
-        addChipRow(
-            listOf(4 to "Thin 4dp", 8 to "Med 8dp", 12 to "Thick 12dp").map { (dp, label) ->
-                Triple(label, prefs.progressThicknessDp == dp) {
-                    prefs.progressThicknessDp = dp; refreshAll()
-                }
-            }
-        )
+        // CARD 5: Typography & Display DPI
+        val cardFont = createCard("Typography & Display DPI", "Global font family & interface scale")
+        val fontPreviewTv = TextView(this).apply {
+            text = "Aa Bb Cc — UltraMx 1234 (${prefs.appFontStyle.label}, ${String.format(Locale.US, "%.2fx", prefs.appDpiScale)})"
+            textSize = 13f
+            setTextColor(palette.textPrimary)
+            setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+        }
+        ThemeEngine.applyCardSurface(fontPreviewTv, palette, cornerDp = 12f, elevated = true, clickableRipple = false)
+        cardFont.addView(fontPreviewTv)
 
-        addSectionTitle("Player Seek Bar Width")
+        addSubTitle(cardFont, "Application Font")
         addChipRow(
-            listOf(50, 70, 88, 100).map { pct ->
-                Triple("${pct}%", prefs.playerSeekWidthPct == pct) {
-                    prefs.playerSeekWidthPct = pct; refreshAll()
-                }
-            }
-        )
-
-        addSectionTitle("Application Font")
-        addChipRow(
+            cardFont,
             com.sauravultra.ultramx.data.AppFontStyle.entries.map { f ->
                 Triple(f.label, prefs.appFontStyle == f) {
                     prefs.appFontStyle = f; refreshAll()
@@ -1313,8 +1582,9 @@ class MainActivity : AppCompatActivity() {
             scrollable = true
         )
 
-        addSectionTitle("Application DPI Scale")
+        addSubTitle(cardFont, "Application DPI Scale")
         addChipRow(
+            cardFont,
             listOf(0.85f to "0.85x", 1.0f to "1.00x", 1.15f to "1.15x", 1.30f to "1.30x").map { (sc, label) ->
                 Triple(label, kotlin.math.abs(prefs.appDpiScale - sc) < 0.03f) {
                     prefs.appDpiScale = sc
@@ -1324,6 +1594,98 @@ class MainActivity : AppCompatActivity() {
         )
 
         ThemeEngine.applyFontRecursively(b.themesTabContainer, prefs.appFontStyle)
+    }
+
+    private fun showFolderMenu(folder: VideoFolder) {
+        val d = resources.displayMetrics.density
+        val isHidden = prefs.isFolderHidden(folder.bucketId)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, (4 * d).toInt(), 0, (4 * d).toInt())
+        }
+
+        lateinit var dialogRef: androidx.appcompat.app.AlertDialog
+
+        fun addMenuBtn(label: String, isDanger: Boolean = false, onClick: () -> Unit) {
+            root.addView(TextView(this).apply {
+                text = label
+                textSize = 14f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (8 * d).toInt() }
+                val color = if (isDanger) Color.parseColor("#EF4444") else palette.primary
+                setTextColor(color)
+                ThemeEngine.applyPillSurface(
+                    this,
+                    ColorUtils.setAlphaComponent(color, 22),
+                    ColorUtils.setAlphaComponent(color, 70),
+                    14f,
+                    color
+                )
+                setOnClickListener {
+                    dialogRef.dismiss()
+                    onClick()
+                }
+            })
+        }
+
+        addMenuBtn(if (isHidden) "Unhide Folder" else "Hide Folder") {
+            prefs.setFolderHidden(folder.bucketId, !isHidden)
+            Toast.makeText(
+                this,
+                if (isHidden) "${folder.name} unhidden" else "${folder.name} hidden (enable 'Show Hidden Folders' in menu to restore)",
+                Toast.LENGTH_SHORT
+            ).show()
+            renderCurrentView()
+        }
+
+        addMenuBtn("Delete Folder (${folder.videos.size} videos)", isDanger = true) {
+            val msg = TextView(this).apply {
+                text = "Delete all ${folder.videos.size} videos in '${folder.name}' from device storage?"
+                textSize = 14f
+                setTextColor(palette.textSecondary)
+            }
+            ThemeEngine.showStyledDialog(
+                context = this,
+                palette = palette,
+                title = "Delete Folder",
+                bodyView = msg,
+                positiveText = "Delete",
+                onPositive = { deleteFolderVideos(folder) },
+                negativeText = "Cancel"
+            )
+        }
+
+        dialogRef = ThemeEngine.showStyledDialog(
+            context = this,
+            palette = palette,
+            title = folder.name,
+            bodyView = root,
+            positiveText = "Close"
+        )
+    }
+
+    private fun deleteFolderVideos(folder: VideoFolder) {
+        val uris = folder.videos.map { Uri.parse(it.uriString) }
+        if (uris.isEmpty()) return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val pi = MediaStore.createDeleteRequest(contentResolver, uris)
+                deleteRequestLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+            } else {
+                var deleted = 0
+                uris.forEach { uri ->
+                    deleted += contentResolver.delete(uri, null, null)
+                }
+                Toast.makeText(this, "Deleted $deleted items", Toast.LENGTH_SHORT).show()
+                loadLibrary()
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, "Delete failed: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun checkOtaSilently() {

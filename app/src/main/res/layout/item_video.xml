@@ -122,7 +122,8 @@
         android:layout_height="34dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:padding="7dp"
-        android:src="@drawable/ic_favorite_border" />
+        android:src="@drawable/ic_favorite_border"
+        android:visibility="gone" />
 
     <ImageButton
         android:id="@+id/btnMore"

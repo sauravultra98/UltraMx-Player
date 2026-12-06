@@ -32,13 +32,14 @@ import kotlinx.coroutines.launch
 class FolderAdapter(
     private val prefs: PreferencesManager,
     private var palette: ThemePalette,
-    private val onFolderClick: (VideoFolder) -> Unit
+    private val onFolderClick: (VideoFolder) -> Unit,
+    private val onFolderLongClick: (VideoFolder, View) -> Unit = { _, _ -> }
 ) : ListAdapter<VideoFolder, FolderAdapter.FolderVH>(FOLDER_DIFF) {
 
     private var lastStyleKey: String = ""
 
     fun submit(list: List<VideoFolder>, newPalette: ThemePalette) {
-        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}"
+        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}"
         val styleChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -94,19 +95,21 @@ class FolderAdapter(
                 customTint = if (isColorful) folderAccent else null
             )
             ThemeEngine.attachSpringTouch(cardRoot, palette.isFluid || isColorful)
-            ThemeEngine.applyPillSurface(
-                iconBadge,
-                ColorUtils.setAlphaComponent(folderAccent, 38),
-                ColorUtils.setAlphaComponent(folderAccent, 95),
-                cornerDp = 14f,
-                rippleTint = folderAccent
-            )
             ivFolder.setImageResource(iconRes)
             ivFolder.setColorFilter(folderAccent)
+            ThemeEngine.applyIconBadgeShape(
+                iconBadge,
+                ivFolder,
+                prefs.folderShape,
+                prefs.iconPackStyle,
+                folderAccent,
+                prefs.folderBorderEnabled
+            )
             tvFolderName.text = folder.name
             tvFolderName.setTextColor(palette.textPrimary)
             val countText = if (folder.videos.size == 1) "1 video" else "${folder.videos.size} videos"
-            tvFolderMeta.text = "$countText • ${MediaScanner.formatSize(folder.totalSizeBytes)}"
+            val hiddenSuffix = if (prefs.isFolderHidden(folder.bucketId)) " • Hidden" else ""
+            tvFolderMeta.text = "$countText • ${MediaScanner.formatSize(folder.totalSizeBytes)}$hiddenSuffix"
             tvFolderMeta.setTextColor(palette.textSecondary)
 
             val hasUnwatched = folder.videos.any { !prefs.isWatched(it.uriString) }
@@ -116,6 +119,10 @@ class FolderAdapter(
             }
             ThemeEngine.applyFontRecursively(cardRoot, prefs.appFontStyle)
             cardRoot.setOnClickListener { onFolderClick(folder) }
+            cardRoot.setOnLongClickListener {
+                onFolderLongClick(folder, it)
+                true
+            }
         }
     }
 
@@ -236,12 +243,9 @@ class VideoAdapter(
             }
             ThemeEngine.applyFontRecursively(b.cardRoot, prefs.appFontStyle)
 
-            updateFavIcon(prefs.isFavorite(video.uriString))
-            b.btnFavorite.setOnClickListener {
-                val nowFav = prefs.toggleFavorite(video.uriString)
-                updateFavIcon(nowFav)
-            }
+            b.btnFavorite.visibility = View.GONE
             b.btnMore.setColorFilter(palette.textSecondary)
+            ThemeEngine.applyIconPackToBarIcon(b.btnMore, prefs.iconPackStyle)
             b.btnMore.setOnClickListener { onMoreClick(video, it) }
             b.cardRoot.setOnClickListener { onVideoClick(video, pos) }
 

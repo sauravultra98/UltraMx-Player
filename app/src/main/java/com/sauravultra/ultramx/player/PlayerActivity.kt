@@ -267,6 +267,21 @@ class PlayerActivity : AppCompatActivity() {
         setContentView(b.root)
 
         audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+        if (prefs.lastPlayerBrightness >= 0f) {
+            windowBrightness = prefs.lastPlayerBrightness.coerceIn(0.01f, 1.0f)
+            window.attributes = window.attributes.apply { screenBrightness = windowBrightness }
+        }
+        val savedVol = prefs.lastPlayerVolumePct
+        if (savedVol >= 0) {
+            val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            if (savedVol <= 100) {
+                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, ((savedVol / 100f) * maxVol).roundToInt(), 0)
+                PlayerHolder.setLoudnessBoostPercent(0)
+            } else {
+                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, maxVol, 0)
+                PlayerHolder.setLoudnessBoostPercent((savedVol - 100).coerceIn(0, 100))
+            }
+        }
         palette = ThemeEngine.resolvePalette(this, prefs)
         isBackgroundPlayEnabled = prefs.backgroundPlay
         currentFilter = prefs.defaultFilterConfig
@@ -764,6 +779,7 @@ class PlayerActivity : AppCompatActivity() {
                 override fun onBrightnessDelta(startValue: Float, deltaFraction: Float) {
                     val next = (startValue + deltaFraction).coerceIn(0.01f, 1.0f)
                     windowBrightness = next
+                    prefs.lastPlayerBrightness = next
                     val lp = window.attributes
                     lp.screenBrightness = next
                     window.attributes = lp
@@ -785,11 +801,13 @@ class PlayerActivity : AppCompatActivity() {
                         audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, (sysFrac * maxVol).roundToInt(), 0)
                         PlayerHolder.setLoudnessBoostPercent(0)
                         val pct = (sysFrac * 100).roundToInt()
+                        prefs.lastPlayerVolumePct = pct
                         showVerticalOsd(R.drawable.ic_volume, "$pct%", pct / 2)
                     } else {
                         audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, maxVol, 0)
                         val boostPct = ((combined - 0.5f) * 200f).roundToInt().coerceIn(0, 100)
                         PlayerHolder.setLoudnessBoostPercent(boostPct)
+                        prefs.lastPlayerVolumePct = 100 + boostPct
                         showVerticalOsd(R.drawable.ic_volume, "${100 + boostPct}%", (100 + boostPct) / 2)
                     }
                 }
@@ -1088,9 +1106,17 @@ class PlayerActivity : AppCompatActivity() {
         ThemeEngine.applyPillSurface(b.btnResetFilters, ColorUtils.setAlphaComponent(Color.WHITE, 30), stroke, 999f)
         b.btnSaveDefaultFilter.setBackgroundColor(palette.primary)
 
+        b.playerTopBar.layoutParams = (b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
+            matchConstraintPercentWidth = (prefs.playerTopBarWidthPct.coerceIn(50, 100) / 100f)
+        }
         b.playerBottomBar.layoutParams = (b.playerBottomBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
             matchConstraintPercentWidth = (prefs.playerSeekWidthPct.coerceIn(50, 100) / 100f)
         }
+        listOf(
+            b.btnBack, b.btnAudio, b.btnSubtitles, b.btnPip,
+            b.btnPlayPause, b.btnRew10, b.btnFwd10, b.btnPrevVideo,
+            b.btnNextVideo, b.btnFloatRotate, b.btnFloatColor
+        ).forEach { ThemeEngine.applyIconPackToBarIcon(it, prefs.iconPackStyle) }
         val thicknessDp = prefs.progressThicknessDp
         b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(
             d,

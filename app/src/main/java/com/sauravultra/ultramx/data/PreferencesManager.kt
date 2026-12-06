@@ -281,6 +281,65 @@ class PreferencesManager(context: Context) {
         prefs.edit().putString(KEY_STREAMS, arr.toString()).apply()
     }
 
+    var iconPackStyle: IconPackStyle
+        get() = runCatching {
+            IconPackStyle.valueOf(prefs.getString(KEY_ICON_PACK, IconPackStyle.MATERIAL.name)!!)
+        }.getOrDefault(IconPackStyle.MATERIAL)
+        set(value) = prefs.edit().putString(KEY_ICON_PACK, value.name).apply()
+
+    var systemDarkPitchBlack: Boolean
+        get() = prefs.getBoolean(KEY_SYS_DARK_PITCH_BLACK, false)
+        set(value) = prefs.edit().putBoolean(KEY_SYS_DARK_PITCH_BLACK, value).apply()
+
+    var dualToneBlurIntensity: Int
+        get() = prefs.getInt(KEY_DUAL_TONE_BLUR, 60).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt(KEY_DUAL_TONE_BLUR, value.coerceIn(0, 100)).apply()
+
+    var dualToneLiquidIntensity: Int
+        get() = prefs.getInt(KEY_DUAL_TONE_LIQUID, 55).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt(KEY_DUAL_TONE_LIQUID, value.coerceIn(0, 100)).apply()
+
+    var bottomBarBlurIntensity: Int
+        get() = prefs.getInt(KEY_BOTTOM_BAR_BLUR_INTENSITY, 70).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt(KEY_BOTTOM_BAR_BLUR_INTENSITY, value.coerceIn(0, 100)).apply()
+
+    var bottomBarLiquidIntensity: Int
+        get() = prefs.getInt(KEY_BOTTOM_BAR_LIQUID_INTENSITY, 50).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt(KEY_BOTTOM_BAR_LIQUID_INTENSITY, value.coerceIn(0, 100)).apply()
+
+    var bottomBarSurfaceStyle: FolderSurfaceStyle
+        get() = runCatching {
+            FolderSurfaceStyle.valueOf(prefs.getString(KEY_BOTTOM_BAR_SURFACE, FolderSurfaceStyle.GLASS.name)!!)
+        }.getOrDefault(FolderSurfaceStyle.GLASS)
+        set(value) = prefs.edit().putString(KEY_BOTTOM_BAR_SURFACE, value.name).apply()
+
+    var playerTopBarWidthPct: Int
+        get() = prefs.getInt(KEY_PLAYER_TOP_WIDTH_PCT, 100).coerceIn(50, 100)
+        set(value) = prefs.edit().putInt(KEY_PLAYER_TOP_WIDTH_PCT, value.coerceIn(50, 100)).apply()
+
+    var showHiddenFolders: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_HIDDEN_FOLDERS, false)
+        set(value) = prefs.edit().putBoolean(KEY_SHOW_HIDDEN_FOLDERS, value).apply()
+
+    fun getHiddenFolderIds(): Set<String> =
+        prefs.getStringSet(KEY_HIDDEN_FOLDERS, emptySet()) ?: emptySet()
+
+    fun isFolderHidden(bucketId: String): Boolean = getHiddenFolderIds().contains(bucketId)
+
+    fun setFolderHidden(bucketId: String, hidden: Boolean) {
+        val next = getHiddenFolderIds().toMutableSet()
+        if (hidden) next.add(bucketId) else next.remove(bucketId)
+        prefs.edit().putStringSet(KEY_HIDDEN_FOLDERS, next).apply()
+    }
+
+    var lastPlayerBrightness: Float
+        get() = prefs.getFloat(KEY_LAST_BRIGHTNESS, -1f)
+        set(value) = prefs.edit().putFloat(KEY_LAST_BRIGHTNESS, value).apply()
+
+    var lastPlayerVolumePct: Int
+        get() = prefs.getInt(KEY_LAST_VOLUME_PCT, -1)
+        set(value) = prefs.edit().putInt(KEY_LAST_VOLUME_PCT, value).apply()
+
     companion object {
         private const val KEY_DESIGN_STYLE = "design_style"
         private const val KEY_THEME_BRIGHTNESS = "theme_brightness"
@@ -301,8 +360,20 @@ class PreferencesManager(context: Context) {
         private const val KEY_VIDEO_GRID_COLS = "video_grid_cols"
         private const val KEY_PROGRESS_THICKNESS = "progress_thickness_dp"
         private const val KEY_PLAYER_SEEK_WIDTH_PCT = "player_seek_width_pct"
+        private const val KEY_PLAYER_TOP_WIDTH_PCT = "player_top_width_pct"
         private const val KEY_APP_FONT = "app_font_style"
         private const val KEY_APP_DPI_SCALE = "app_dpi_scale"
+        private const val KEY_ICON_PACK = "icon_pack_style"
+        private const val KEY_SYS_DARK_PITCH_BLACK = "sys_dark_pitch_black"
+        private const val KEY_DUAL_TONE_BLUR = "dual_tone_blur_intensity"
+        private const val KEY_DUAL_TONE_LIQUID = "dual_tone_liquid_intensity"
+        private const val KEY_BOTTOM_BAR_BLUR_INTENSITY = "bottom_bar_blur_intensity"
+        private const val KEY_BOTTOM_BAR_LIQUID_INTENSITY = "bottom_bar_liquid_intensity"
+        private const val KEY_BOTTOM_BAR_SURFACE = "bottom_bar_surface_style"
+        private const val KEY_HIDDEN_FOLDERS = "hidden_folder_ids"
+        private const val KEY_SHOW_HIDDEN_FOLDERS = "show_hidden_folders"
+        private const val KEY_LAST_BRIGHTNESS = "last_player_brightness"
+        private const val KEY_LAST_VOLUME_PCT = "last_player_volume_pct"
         private const val KEY_GRID_VIEW = "grid_view"
         private const val KEY_SORT_ORDER = "sort_order"
         private const val KEY_DECODER_MODE = "decoder_mode"
