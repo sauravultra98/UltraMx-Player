@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="740" viewBox="0 0 360 740">
+  <defs>
+    <linearGradient id="dualToneLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#DBEAFE"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="dualToneDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B1D2A"/>
+      <stop offset="100%" stop-color="#151A24"/>
+    </linearGradient>
+    <linearGradient id="videoGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#312E81"/>
+    </linearGradient>
+  </defs>
+  
+  <rect width="360" height="740" rx="34" fill="#000000"/>
+  <path d="M0,0 H360 V94 Q360,116 338,116 H22 Q0,116 0,94 Z" fill="url(#dualToneDark)"/>
+  <rect x="16" y="48" width="94" height="36" rx="18" fill="#151A24" stroke="#2D3748" stroke-width="1"/>
+  <text x="63" y="71" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#F8FAFC">UltraMx</text>
+  <rect x="190" y="48" width="108" height="36" rx="18" fill="#151A24" stroke="#2D3748" stroke-width="1"/>
+  <text x="224" y="70" font-family="sans-serif" font-size="12" fill="#94A3B8">Search</text>
+  <circle cx="326" cy="66" r="18" fill="#EF4444" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="2"/>
+
+  <text x="20" y="146" font-family="sans-serif" font-size="16" font-weight="bold" fill="#F8FAFC">Movies 4K HDR</text>
+  <text x="340" y="146" text-anchor="end" font-family="sans-serif" font-size="12" fill="#94A3B8">18 items</text>
+
+  <g transform="translate(16,164)">
+    <rect width="328" height="92" rx="18" fill="#0D1017" stroke="#242C3D" stroke-width="1"/>
+    <rect x="12" y="12" width="106" height="68" rx="12" fill="url(#videoGrad)"/>
+    <rect x="18" y="18" width="32" height="16" rx="6" fill="#EF4444"/>
+    <text x="34" y="30" text-anchor="middle" font-family="sans-serif" font-size="9" font-weight="bold" fill="#FFFFFF">4K</text>
+    <text x="128" y="32" font-family="sans-serif" font-size="13.5" font-weight="bold" fill="#F8FAFC">Dune.Part.Two.2024.HDR.mkv</text>
+    <text x="128" y="51" font-family="sans-serif" font-size="11" fill="#94A3B8">4K • 60fps • 12.4 GB • Movies</text>
+    <rect x="128" y="64" width="154" height="7" rx="3.5" fill="#1E293B"/>
+    <rect x="128" y="64" width="104" height="7" rx="3.5" fill="#EF4444"/>
+    <circle cx="310" cy="46" r="1.5" fill="#94A3B8"/><circle cx="310" cy="51" r="1.5" fill="#94A3B8"/><circle cx="310" cy="56" r="1.5" fill="#94A3B8"/>
+  </g>
+
+  <g transform="translate(16,266)">
+    <rect width="328" height="92" rx="18" fill="#0D1017" stroke="#242C3D" stroke-width="1"/>
+    <rect x="12" y="12" width="106" height="68" rx="12" fill="url(#videoGrad)"/>
+    <rect x="18" y="18" width="40" height="16" rx="6" fill="#2563EB"/>
+    <text x="38" y="30" text-anchor="middle" font-family="sans-serif" font-size="9" font-weight="bold" fill="#FFFFFF">1080p</text>
+    <text x="128" y="32" font-family="sans-serif" font-size="13.5" font-weight="bold" fill="#F8FAFC">Cyberpunk.Edgerunners.E01.mp4</text>
+    <text x="128" y="51" font-family="sans-serif" font-size="11" fill="#94A3B8">1080p • 24fps • 1.8 GB • Movies</text>
+    <rect x="128" y="64" width="154" height="7" rx="3.5" fill="#1E293B"/>
+    <rect x="128" y="64" width="52" height="7" rx="3.5" fill="#EF4444"/>
+    <circle cx="310" cy="46" r="1.5" fill="#94A3B8"/><circle cx="310" cy="51" r="1.5" fill="#94A3B8"/><circle cx="310" cy="56" r="1.5" fill="#94A3B8"/>
+  </g>
+
+  <rect x="14" y="656" width="332" height="62" rx="31" fill="#151A24" stroke="#2D3748" stroke-width="1.2"/>
+  <text x="60" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#94A3B8">Folders</text>
+  <rect x="100" y="664" width="76" height="46" rx="23" fill="#EF4444" fill-opacity="0.2"/>
+  <text x="138" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#EF4444">Videos</text>
+  <text x="220" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#94A3B8">Themes</text>
+  <text x="300" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#94A3B8">About</text>
+
+</svg>

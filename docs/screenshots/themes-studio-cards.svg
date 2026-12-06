@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="740" viewBox="0 0 360 740">
+  <defs>
+    <linearGradient id="dualToneLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#DBEAFE"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="dualToneDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B1D2A"/>
+      <stop offset="100%" stop-color="#151A24"/>
+    </linearGradient>
+    <linearGradient id="videoGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#312E81"/>
+    </linearGradient>
+  </defs>
+  
+  <rect width="360" height="740" rx="34" fill="#F1F5FA"/>
+  <path d="M0,0 H360 V94 Q360,116 338,116 H22 Q0,116 0,94 Z" fill="url(#dualToneLight)"/>
+  <rect x="16" y="48" width="94" height="36" rx="18" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="63" y="71" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#0F172A">UltraMx</text>
+
+  <g transform="translate(16,126)">
+    <rect width="328" height="226" rx="20" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="14" y="26" font-family="sans-serif" font-size="14" font-weight="bold" fill="#0F172A">Homepage Folder &amp; Icon Style</text>
+    <rect x="14" y="38" width="146" height="58" rx="16" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <circle cx="87" cy="57" r="13" fill="#2563EB" fill-opacity="0.18" stroke="#2563EB"/>
+    <text x="87" y="84" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Folder 1</text>
+    <rect x="168" y="38" width="146" height="58" rx="16" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <circle cx="241" cy="57" r="13" fill="#2563EB" fill-opacity="0.18" stroke="#2563EB"/>
+    <text x="241" y="84" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Folder 2</text>
+
+    <text x="14" y="114" font-family="sans-serif" font-size="11.5" font-weight="bold" fill="#0F172A">Homepage Folder Columns (1 / 2 / 3)</text>
+    <rect x="14" y="122" width="96" height="28" rx="14" fill="#E6ECF5"/>
+    <text x="62" y="140" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#0F172A">1 Column</text>
+    <rect x="116" y="122" width="96" height="28" rx="14" fill="#2563EB"/>
+    <text x="164" y="140" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#FFFFFF">2 Columns</text>
+    <rect x="218" y="122" width="96" height="28" rx="14" fill="#E6ECF5"/>
+    <text x="266" y="140" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#0F172A">3 Columns</text>
+
+    <text x="14" y="170" font-family="sans-serif" font-size="11.5" font-weight="bold" fill="#0F172A">App Icon Pack (Global)</text>
+    <rect x="14" y="178" width="70" height="28" rx="14" fill="#E6ECF5"/><text x="49" y="196" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#0F172A">Material</text>
+    <rect x="90" y="178" width="70" height="28" rx="14" fill="#2563EB"/><text x="125" y="196" text-anchor="middle" font-size="11" font-family="sans-serif" font-weight="bold" fill="#FFFFFF">Plumpy</text>
+    <rect x="166" y="178" width="60" height="28" rx="14" fill="#E6ECF5"/><text x="196" y="196" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#0F172A">PUI</text>
+    <rect x="232" y="178" width="78" height="28" rx="14" fill="#E6ECF5"/><text x="271" y="196" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#0F172A">Outlined</text>
+  </g>
+
+  <g transform="translate(16,364)">
+    <rect width="328" height="270" rx="20" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="14" y="26" font-family="sans-serif" font-size="14" font-weight="bold" fill="#0F172A">Player Bars, Progress &amp; DPI (30–130%)</text>
+    <text x="14" y="54" font-family="sans-serif" font-size="11.5" font-weight="bold" fill="#0F172A">Progress Bar Thickness</text>
+    <text x="314" y="54" text-anchor="end" font-family="sans-serif" font-size="11.5" font-weight="bold" fill="#2563EB">8dp</text>
+    <rect x="14" y="66" width="300" height="6" rx="3" fill="#CBD5E1"/>
+    <rect x="14" y="66" width="140" height="6" rx="3" fill="#2563EB"/>
+    <circle cx="154" cy="69" r="9" fill="#2563EB" stroke="#FFFFFF" stroke-width="2"/>
+
+    <text x="14" y="102" font-family="sans-serif" font-size="11.5" font-weight="bold" fill="#0F172A">Player Title Bar Width / Height</text>
+    <text x="314" y="102" text-anchor="end" font-family="sans-serif" font-size="11.5" font-weight="bold" fill="#2563EB">100% • 94dp</text>
+    <rect x="14" y="114" width="300" height="6" rx="3" fill="#CBD5E1"/>
+    <rect x="14" y="114" width="240" height="6" rx="3" fill="#2563EB"/>
+    <circle cx="254" cy="117" r="9" fill="#2563EB" stroke="#FFFFFF" stroke-width="2"/>
+
+    <text x="14" y="150" font-family="sans-serif" font-size="11.5" font-weight="bold" fill="#0F172A">Player Seek Bar Width / Height</text>
+    <text x="314" y="150" text-anchor="end" font-family="sans-serif" font-size="11.5" font-weight="bold" fill="#2563EB">88% • 94dp</text>
+    <rect x="14" y="162" width="300" height="6" rx="3" fill="#CBD5E1"/>
+    <rect x="14" y="162" width="210" height="6" rx="3" fill="#2563EB"/>
+    <circle cx="224" cy="165" r="9" fill="#2563EB" stroke="#FFFFFF" stroke-width="2"/>
+
+    <text x="14" y="198" font-family="sans-serif" font-size="11.5" font-weight="bold" fill="#0F172A">Application DPI Scale (30% – 130%)</text>
+    <text x="314" y="198" text-anchor="end" font-family="sans-serif" font-size="11.5" font-weight="bold" fill="#2563EB">90%</text>
+    <rect x="14" y="210" width="300" height="6" rx="3" fill="#CBD5E1"/>
+    <rect x="14" y="210" width="180" height="6" rx="3" fill="#2563EB"/>
+    <circle cx="194" cy="213" r="9" fill="#2563EB" stroke="#FFFFFF" stroke-width="2"/>
+  </g>
+
+  <rect x="14" y="656" width="332" height="62" rx="31" fill="#E6ECF5" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="60" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#64748B">Folders</text>
+  <text x="138" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#64748B">Videos</text>
+  <rect x="182" y="664" width="76" height="46" rx="23" fill="#2563EB" fill-opacity="0.16"/>
+  <text x="220" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#2563EB">Themes</text>
+  <text x="300" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#64748B">About</text>
+
+</svg>

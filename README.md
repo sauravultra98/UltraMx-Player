@@ -11,9 +11,13 @@ A modern Android video player (`minSdk 26` / `targetSdk 35`) built on **AndroidX
 
 ## UI Previews
 
-| Material 3 Dual-Tone Library | Material 3 Video List | Clean 1-Button Player Options | Saturation Studio & Multi-Color OTA |
+| Dual-Tone Pill Header & Folders | 3-Column Colorful AMOLED | Video List (MX Pro Badges) | Card-Based Themes Studio |
 | :---: | :---: | :---: | :---: |
-| ![Material 3 Dual-Tone Library Preview](docs/screenshots/library-material.svg) | ![Material 3 Video List Preview](docs/screenshots/material3-theme.svg) | ![Clean Player Options Preview](docs/screenshots/player-clean.svg) | ![Saturation & Filter Studio Preview](docs/screenshots/player-filters.svg) |
+| ![Dual-Tone Pill Header & Folders](docs/screenshots/home-dualtone-folders.svg) | ![3-Column Colorful AMOLED](docs/screenshots/home-grid-columns.svg) | ![Video List MX Pro](docs/screenshots/video-list-mxpro.svg) | ![Card-Based Themes Studio](docs/screenshots/themes-studio-cards.svg) |
+
+| Circular Glass Avatar & Cropper | Clean Player (Custom Bars) | 3-Slider Saturation Studio | RadioButton Frosted Popups |
+| :---: | :---: | :---: | :---: |
+| ![About & Profile Cropper](docs/screenshots/about-profile-crop.svg) | ![Clean Player Custom Bars](docs/screenshots/player-clean-bars.svg) | ![Saturation & Filter Studio](docs/screenshots/player-filters.svg) | ![RadioButton Frosted Popups](docs/screenshots/player-radio-popups.svg) |
 
 ---
 

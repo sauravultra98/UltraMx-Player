@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="740" viewBox="0 0 360 740">
+  <defs>
+    <linearGradient id="dualToneLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#DBEAFE"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="dualToneDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B1D2A"/>
+      <stop offset="100%" stop-color="#151A24"/>
+    </linearGradient>
+    <linearGradient id="videoGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#312E81"/>
+    </linearGradient>
+  </defs>
+  
+  <rect width="360" height="740" rx="34" fill="#F1F5FA"/>
+  <path d="M0,0 H360 V94 Q360,116 338,116 H22 Q0,116 0,94 Z" fill="url(#dualToneLight)"/>
+  <rect x="16" y="48" width="94" height="36" rx="18" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="63" y="71" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#0F172A">UltraMx</text>
+
+  <g transform="translate(16,134)">
+    <rect width="328" height="254" rx="22" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <circle cx="164" cy="56" r="38" fill="#2563EB"/>
+    <circle cx="164" cy="56" r="38" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="2.5"/>
+    <circle cx="164" cy="46" r="11" fill="#FFFFFF"/><path d="M144,76 Q164,60 184,76" fill="#FFFFFF"/>
+    <text x="164" y="118" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#0F172A">UltraMx User</text>
+    <text x="164" y="138" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#64748B">Circular 2dp Glass Avatar + Gallery Cropper</text>
+    <circle cx="64" cy="170" r="18" fill="#E6ECF5"/><circle cx="114" cy="170" r="18" fill="#E6ECF5"/>
+    <circle cx="164" cy="170" r="18" fill="#2563EB"/><circle cx="214" cy="170" r="18" fill="#E6ECF5"/><circle cx="264" cy="170" r="18" fill="#E6ECF5"/>
+    <rect x="16" y="202" width="142" height="36" rx="18" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="87" y="224" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#2563EB">Edit Name</text>
+    <rect x="170" y="202" width="142" height="36" rx="18" fill="#2563EB"/>
+    <text x="241" y="224" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#FFFFFF">Crop Photo</text>
+  </g>
+
+  <g transform="translate(16,402)">
+    <rect width="328" height="156" rx="22" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="18" y="30" font-family="sans-serif" font-size="15" font-weight="bold" fill="#0F172A">About UltraMx Player v1.14.0</text>
+    <text x="18" y="54" font-family="sans-serif" font-size="11.5" fill="#64748B">Media3 + FFmpeg + OpenGL ES 2.0 Shaders</text>
+    <text x="18" y="72" font-family="sans-serif" font-size="11.5" fill="#64748B">Auto-OTA Update Notification on Launch</text>
+    <rect x="18" y="96" width="140" height="38" rx="19" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="88" y="119" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#2563EB">Playback &amp; OTA</text>
+    <rect x="170" y="96" width="140" height="38" rx="19" fill="#2563EB"/>
+    <text x="240" y="119" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#FFFFFF">Check OTA</text>
+  </g>
+
+  <rect x="14" y="656" width="332" height="62" rx="31" fill="#E6ECF5" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="60" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#64748B">Folders</text>
+  <text x="138" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#64748B">Videos</text>
+  <text x="220" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#64748B">Themes</text>
+  <rect x="262" y="664" width="76" height="46" rx="23" fill="#2563EB" fill-opacity="0.16"/>
+  <text x="300" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#2563EB">About</text>
+
+</svg>

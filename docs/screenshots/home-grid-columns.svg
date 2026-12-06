@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="740" viewBox="0 0 360 740">
+  <defs>
+    <linearGradient id="dualToneLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#DBEAFE"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="dualToneDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B1D2A"/>
+      <stop offset="100%" stop-color="#151A24"/>
+    </linearGradient>
+    <linearGradient id="videoGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#312E81"/>
+    </linearGradient>
+  </defs>
+  
+  <rect width="360" height="740" rx="34" fill="#000000"/>
+  <path d="M0,0 H360 V94 Q360,116 338,116 H22 Q0,116 0,94 Z" fill="url(#dualToneDark)" stroke="#F43F5E" stroke-opacity="0.4" stroke-width="1"/>
+  <text x="22" y="24" font-family="sans-serif" font-size="11" font-weight="bold" fill="#F8FAFC">12:30</text>
+  <rect x="16" y="48" width="94" height="36" rx="18" fill="#151A24" stroke="#2D3748" stroke-width="1"/>
+  <text x="63" y="71" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#F8FAFC">UltraMx</text>
+  <rect x="190" y="48" width="108" height="36" rx="18" fill="#151A24" stroke="#2D3748" stroke-width="1"/>
+  <text x="224" y="70" font-family="sans-serif" font-size="12" fill="#94A3B8">Search</text>
+  <circle cx="326" cy="66" r="18" fill="#F43F5E" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="2"/>
+
+  <g transform="translate(16,136)">
+    <rect x="0" y="0" width="102" height="122" rx="24" fill="#1A1116" stroke="#FF5A5F" stroke-opacity="0.55" stroke-width="1.2"/>
+    <circle cx="51" cy="44" r="22" fill="#FF5A5F" fill-opacity="0.22" stroke="#FF5A5F" stroke-width="1.2"/>
+    <text x="51" y="88" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#F8FAFC">Movies</text>
+    <text x="51" y="104" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#94A3B8">18 videos</text>
+
+    <rect x="113" y="0" width="102" height="122" rx="24" fill="#0C1B19" stroke="#00A699" stroke-opacity="0.55" stroke-width="1.2"/>
+    <circle cx="164" cy="44" r="22" fill="#00A699" fill-opacity="0.22" stroke="#00A699" stroke-width="1.2"/>
+    <text x="164" y="88" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#F8FAFC">Camera</text>
+    <text x="164" y="104" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#94A3B8">42 videos</text>
+
+    <rect x="226" y="0" width="102" height="122" rx="24" fill="#171224" stroke="#7C4DFF" stroke-opacity="0.55" stroke-width="1.2"/>
+    <circle cx="277" cy="44" r="22" fill="#7C4DFF" fill-opacity="0.22" stroke="#7C4DFF" stroke-width="1.2"/>
+    <text x="277" y="88" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#F8FAFC">Anime</text>
+    <text x="277" y="104" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#94A3B8">12 videos</text>
+
+    <rect x="0" y="134" width="102" height="122" rx="24" fill="#0B1922" stroke="#00B0FF" stroke-opacity="0.55" stroke-width="1.2"/>
+    <circle cx="51" cy="178" r="22" fill="#00B0FF" fill-opacity="0.22" stroke="#00B0FF" stroke-width="1.2"/>
+    <text x="51" y="222" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#F8FAFC">Downloads</text>
+    <text x="51" y="238" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#94A3B8">7 videos</text>
+
+    <rect x="113" y="134" width="102" height="122" rx="24" fill="#1F121B" stroke="#EC4899" stroke-opacity="0.55" stroke-width="1.2"/>
+    <circle cx="164" cy="178" r="22" fill="#EC4899" fill-opacity="0.22" stroke="#EC4899" stroke-width="1.2"/>
+    <text x="164" y="222" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#F8FAFC">Reels</text>
+    <text x="164" y="238" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#94A3B8">29 videos</text>
+
+    <rect x="226" y="134" width="102" height="122" rx="24" fill="#1D160B" stroke="#F59E0B" stroke-opacity="0.55" stroke-width="1.2"/>
+    <circle cx="277" cy="178" r="22" fill="#F59E0B" fill-opacity="0.22" stroke="#F59E0B" stroke-width="1.2"/>
+    <text x="277" y="222" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#F8FAFC">Recordings</text>
+    <text x="277" y="238" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#94A3B8">5 videos</text>
+  </g>
+
+  <rect x="14" y="656" width="332" height="62" rx="31" fill="#151A24" stroke="#2D3748" stroke-width="1.2"/>
+  <rect x="22" y="664" width="76" height="46" rx="23" fill="#FF5A5F" fill-opacity="0.2"/>
+  <text x="60" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#FF5A5F">Folders</text>
+  <text x="138" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#94A3B8">Videos</text>
+  <text x="220" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#94A3B8">Themes</text>
+  <text x="300" y="698" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#94A3B8">About</text>
+
+</svg>
