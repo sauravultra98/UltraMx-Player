@@ -152,17 +152,17 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="#38000000"
-        android:padding="12dp">
+        android:padding="0dp">
 
-        <!-- Top Bar -->
+        <!-- Top Bar Touching Top Edge -->
         <LinearLayout
             android:id="@+id/playerTopBar"
             android:layout_width="0dp"
             android:layout_height="52dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="6dp"
-            android:paddingEnd="6dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
@@ -302,7 +302,7 @@
             android:id="@+id/floatingSideActions"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="6dp"
+            android:layout_marginEnd="12dp"
             android:orientation="vertical"
             app:layout_constraintBottom_toTopOf="@id/playerBottomBar"
             app:layout_constraintEnd_toEndOf="parent"
@@ -326,15 +326,15 @@
                 android:src="@drawable/ic_palette" />
         </LinearLayout>
 
-        <!-- Bottom Seek Bar + Single Unified Options/Tools Button -->
+        <!-- Compact Bottom Seek Block Touching Bottom Edge -->
         <LinearLayout
             android:id="@+id/playerBottomBar"
-            android:layout_width="0dp"
-            android:layout_height="54dp"
+            android:layout_width="wrap_content"
+            android:layout_height="52dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="14dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="12dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
@@ -348,31 +348,22 @@
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="0.15" />
-
             <SeekBar
                 android:id="@+id/seekBar"
-                android:layout_width="0dp"
+                android:layout_width="250dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="0.70"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
                 android:max="1000"
                 android:progressDrawable="@drawable/seekbar_thick_pill"
                 android:splitTrack="false"
                 android:thumb="@drawable/seekbar_thumb_pill" />
 
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="0.15" />
-
             <TextView
                 android:id="@+id/tvTotalTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="10dp"
+                android:layout_marginEnd="12dp"
                 android:text="00:00"
                 android:textColor="@android:color/white"
                 android:textSize="12sp"
@@ -395,13 +386,13 @@
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- Unified Player Tools & Screen Options Panel -->
+    <!-- Compact Centered Player Tools & Screen Options Panel -->
     <LinearLayout
         android:id="@+id/playerToolsSheet"
-        android:layout_width="match_parent"
+        android:layout_width="440dp"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:layout_margin="12dp"
+        android:layout_gravity="center"
+        android:layout_margin="16dp"
         android:orientation="vertical"
         android:padding="14dp"
         android:visibility="gone">
@@ -439,13 +430,13 @@
             android:useDefaultMargins="true" />
     </LinearLayout>
 
-    <!-- Swipeable 3-Slider-Per-Page Saturation & Color Filter Studio -->
+    <!-- Compact Centered Swipeable 3-Slider-Per-Page Color Filter Studio -->
     <LinearLayout
         android:id="@+id/filterStudioSheet"
-        android:layout_width="match_parent"
+        android:layout_width="440dp"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:layout_margin="12dp"
+        android:layout_gravity="center"
+        android:layout_margin="16dp"
         android:orientation="vertical"
         android:padding="14dp"
         android:visibility="gone">
@@ -462,20 +453,20 @@
                 android:layout_weight="1"
                 android:text="Display Color &amp; Saturation"
                 android:textColor="@android:color/white"
-                android:textSize="15sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/btnCompareOriginal"
                 android:layout_width="wrap_content"
-                android:layout_height="30dp"
+                android:layout_height="28dp"
                 android:layout_marginEnd="6dp"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:text="Hold Compare"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
+                android:text="Compare"
                 android:textColor="@android:color/white"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -483,23 +474,23 @@
             <TextView
                 android:id="@+id/btnResetFilters"
                 android:layout_width="wrap_content"
-                android:layout_height="30dp"
-                android:layout_marginEnd="6dp"
+                android:layout_height="28dp"
+                android:layout_marginEnd="4dp"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
                 android:text="Reset"
                 android:textColor="@android:color/white"
                 android:textSize="11sp" />
 
             <ImageButton
                 android:id="@+id/btnCloseFilters"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:padding="6dp"
+                android:padding="5dp"
                 android:src="@drawable/ic_close" />
         </LinearLayout>
 
@@ -507,7 +498,7 @@
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:scrollbars="none">
 
             <LinearLayout
@@ -521,14 +512,14 @@
         <androidx.viewpager2.widget.ViewPager2
             android:id="@+id/filterPager"
             android:layout_width="match_parent"
-            android:layout_height="136dp"
-            android:layout_marginTop="10dp" />
+            android:layout_height="118dp"
+            android:layout_marginTop="8dp" />
 
         <TextView
             android:id="@+id/filterPageIndicator"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
             android:gravity="center"
             android:text="Page 1/3 • Swipe for more filters"
             android:textColor="#94A3B8"
@@ -537,9 +528,9 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSaveDefaultFilter"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginTop="8dp"
-            android:text="Save Current Filters as Default"
+            android:layout_height="38dp"
+            android:layout_marginTop="6dp"
+            android:text="Save as Default"
             android:textSize="12sp" />
     </LinearLayout>
 

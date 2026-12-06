@@ -1056,8 +1056,16 @@ class PlayerActivity : AppCompatActivity() {
         val stroke = if (palette.isFluid) Color.parseColor("#44FFFFFF") else Color.parseColor("#24FFFFFF")
         val radius = if (palette.isFluid) 24f else 14f
 
-        ThemeEngine.applyPillSurface(b.playerTopBar, glassFill, stroke, radius)
-        ThemeEngine.applyPillSurface(b.playerBottomBar, glassFill, stroke, radius)
+        val d = resources.displayMetrics.density
+        b.playerTopBar.background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(glassFill)
+            cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, 16f * d, 16f * d, 16f * d, 16f * d)
+        }
+        b.playerBottomBar.background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(glassFill)
+            cornerRadii = floatArrayOf(20f * d, 20f * d, 20f * d, 20f * d, 0f, 0f, 0f, 0f)
+            setStroke((1f * d).toInt(), stroke)
+        }
         ThemeEngine.applyPillSurface(b.btnFloatRotate, glassFill, stroke, 999f, palette.primary)
         ThemeEngine.applyPillSurface(b.btnFloatColor, glassFill, stroke, 999f, palette.primary)
         ThemeEngine.applyPillSurface(b.osdVerticalCard, glassFill, stroke, 20f)

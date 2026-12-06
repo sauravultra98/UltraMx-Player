@@ -143,17 +143,47 @@ object MediaScanner {
         thumbCache.get(video.id)?.let { return it }
         return withContext(thumbDispatcher) {
             thumbCache.get(video.id)?.let { return@withContext it }
-            val bmp = try {
-                val uri = Uri.parse(video.uriString)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    context.contentResolver.loadThumbnail(uri, Size(280, 170), null)
+            val uri = Uri.parse(video.uriString)
+            var bmp: Bitmap? = null
+            val mmr = android.media.MediaMetadataRetriever()
+            try {
+                mmr.setDataSource(context, uri)
+                val targetUs = if (video.durationMs > 4000L) {
+                    (video.durationMs * 120L).coerceIn(3_000_000L, 25_000_000L)
                 } else {
-                    @Suppress("DEPRECATION")
-                    ThumbnailUtils.createVideoThumbnail(video.path, MediaStore.Images.Thumbnails.MINI_KIND)
+                    1_000_000L
+                }
+                bmp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                    mmr.getScaledFrameAtTime(
+                        targetUs,
+                        android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                        320,
+                        200
+                    )
+                } else {
+                    mmr.getFrameAtTime(targetUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                 }
             } catch (_: Exception) {
-                null
+            } finally {
+                try {
+                    mmr.release()
+                } catch (_: Exception) {
+                }
             }
+
+            if (bmp == null) {
+                bmp = try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        context.contentResolver.loadThumbnail(uri, Size(280, 170), null)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        ThumbnailUtils.createVideoThumbnail(video.path, MediaStore.Images.Thumbnails.MINI_KIND)
+                    }
+                } catch (_: Exception) {
+                    null
+                }
+            }
+
             if (bmp != null) {
                 thumbCache.put(video.id, bmp)
             }

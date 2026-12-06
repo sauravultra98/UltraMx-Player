@@ -50,11 +50,19 @@ import java.util.Locale
 class MainActivity : AppCompatActivity() {
 
     private enum class Tab { FOLDERS, VIDEOS, STREAMS }
+    private enum class QuickFilter(val label: String) {
+        ALL("All"),
+        WATCHED("Watched"),
+        FAVORITES("My List"),
+        HD_4K("4K / HD"),
+        EXPLORER("File Explorer")
+    }
 
     private lateinit var b: ActivityMainBinding
     private val prefs get() = UltraMxApp.instance.prefs
 
     private var currentTab = Tab.FOLDERS
+    private var activeFilter = QuickFilter.ALL
     private var activeFolder: VideoFolder? = null
     private var allFolders: List<VideoFolder> = emptyList()
     private var allVideos: List<VideoItem> = emptyList()
@@ -166,7 +174,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        b.btnSearchToggle.setOnClickListener {
+        b.ivProfileAvatar.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+
+        val toggleSearch = View.OnClickListener {
             val showing = b.searchBarCard.visibility == View.VISIBLE
             b.searchBarCard.visibility = if (showing) View.GONE else View.VISIBLE
             if (showing) {
@@ -177,6 +189,8 @@ class MainActivity : AppCompatActivity() {
                 b.etSearch.requestFocus()
             }
         }
+        b.btnSearchToggle.setOnClickListener(toggleSearch)
+        b.tvQuickSearchLabel.setOnClickListener(toggleSearch)
 
         b.btnHeaderMenu.setOnClickListener { showViewOptionsSheet() }
 
@@ -473,8 +487,22 @@ class MainActivity : AppCompatActivity() {
         ThemeEngine.applyDualToneGlassHeader(b.dualToneHeaderCard, palette, prefs.dualToneHeaderEnabled)
 
         b.tvAppTitle.setTextColor(palette.textPrimary)
+        ThemeEngine.applyPillSurface(b.ivProfileAvatar, palette.primary, Color.WHITE, 999f)
+        b.ivProfileAvatar.setColorFilter(Color.WHITE)
+
+        ThemeEngine.applyPillSurface(
+            b.topSearchPill,
+            ColorUtils.setAlphaComponent(palette.surfaceElevated, if (palette.isDark) 210 else 235),
+            palette.strokeColor,
+            999f,
+            palette.primary
+        )
+        b.tvQuickSearchLabel.setTextColor(palette.textSecondary)
+
         listOf(b.btnSearchToggle, b.btnHeaderMenu, b.btnBackToFolders, b.btnClearSearch)
             .forEach { it.setColorFilter(palette.textPrimary) }
+
+        buildKmFilterChips()
 
         ThemeEngine.applyPillSurface(b.otaBadgeDot, Color.parseColor("#EF4444"), Color.WHITE, 999f)
 
@@ -614,10 +642,53 @@ class MainActivity : AppCompatActivity() {
         updateResumeFab()
     }
 
+    private fun buildKmFilterChips() {
+        b.kmFilterChipsRow.removeAllViews()
+        val d = resources.displayMetrics.density
+        QuickFilter.entries.forEach { filter ->
+            val selected = activeFilter == filter
+            val chip = TextView(this).apply {
+                text = filter.label
+                textSize = 12f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setPadding((14 * d).toInt(), (7 * d).toInt(), (14 * d).toInt(), (7 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (8 * d).toInt() }
+                val fill = if (selected) palette.primary else palette.surfaceElevated
+                val stroke = if (selected) palette.primary else palette.strokeColor
+                ThemeEngine.applyPillSurface(this, fill, stroke, 14f, palette.primary)
+                setTextColor(if (selected) Color.WHITE else palette.textPrimary)
+                setOnClickListener {
+                    activeFilter = filter
+                    if (filter == QuickFilter.EXPLORER) {
+                        currentTab = Tab.FOLDERS
+                        activeFolder = null
+                        updateNavSelection()
+                    } else if (filter != QuickFilter.ALL && currentTab == Tab.FOLDERS && activeFolder == null) {
+                        currentTab = Tab.VIDEOS
+                        updateNavSelection()
+                    }
+                    buildKmFilterChips()
+                    renderCurrentView()
+                }
+            }
+            b.kmFilterChipsRow.addView(chip)
+        }
+    }
+
     private fun currentDisplayedVideos(): List<VideoItem> {
         val base = activeFolder?.videos ?: allVideos
+        val filteredByChip = when (activeFilter) {
+            QuickFilter.ALL, QuickFilter.EXPLORER -> base
+            QuickFilter.WATCHED -> base.filter { prefs.isWatched(it.uriString) }
+            QuickFilter.FAVORITES -> base.filter { prefs.isFavorite(it.uriString) }
+            QuickFilter.HD_4K -> base.filter { it.height >= 1080 || it.width >= 1920 }
+        }
         val q = searchQuery.lowercase(Locale.ROOT)
-        return if (q.isEmpty()) base else base.filter {
+        return if (q.isEmpty()) filteredByChip else filteredByChip.filter {
             it.title.lowercase(Locale.ROOT).contains(q) ||
                 it.folderName.lowercase(Locale.ROOT).contains(q)
         }
