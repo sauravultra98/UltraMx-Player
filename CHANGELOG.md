@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.14.0
+- **Homepage Folder Columns (1 / 2 / 3) with Live Preview:** Promoted **Homepage Folder Columns (`1 Column`, `2 Columns`, `3 Columns`)** in the **Themes** tab with a live 1/2/3-column folder preview and `RecyclerView` pool clearing so switching between list and 2/3-column folder grids applies cleanly.
+
 ## v1.13.0
 - **UltraMx Header Pill:** Styled the `UltraMx` title badge in the homepage header as a matching rounded pill alongside the Search pill.
 - **Fixed Folder Back Navigation:** Pressing or swiping Back from inside a folder (or any non-home tab) now returns cleanly to the app homepage (`Tab.FOLDERS`) instead of closing the app.

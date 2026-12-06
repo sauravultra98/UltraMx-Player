@@ -973,6 +973,7 @@ class MainActivity : AppCompatActivity() {
                 updateEmptyState(hasPermission = true)
             } else {
                 b.emptyStateCard.visibility = View.GONE
+                b.recyclerView.recycledViewPool.clear()
                 b.recyclerView.layoutManager = if (cols > 1) {
                     GridLayoutManager(this, cols)
                 } else {
@@ -1329,57 +1330,90 @@ class MainActivity : AppCompatActivity() {
         val cardFolder = createCard("Homepage Folder & Icon Style", "Applies to homepage folders & app icons")
         val isColorful = prefs.designStyle == DesignStyle.COLORFUL
         val previewAccent = if (isColorful) Color.parseColor("#FF5A5F") else palette.primary
-        val folderPreview = LinearLayout(this).apply {
+        val colsPrev = prefs.homeGridColumns.coerceIn(1, 3)
+        val folderPrevRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                .apply { bottomMargin = (6 * d).toInt() }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (6 * d).toInt() }
         }
-        ThemeEngine.applyFolderCardAppearance(
-            folderPreview,
-            palette,
-            prefs.folderShape,
-            prefs.folderSurfaceStyle,
-            prefs.folderBorderEnabled,
-            customTint = if (isColorful) previewAccent else null,
-            clickableRipple = false
-        )
-        val badgePreview = android.widget.FrameLayout(this).apply {
-            val sz = (40 * d).toInt()
-            layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = (10 * d).toInt() }
-        }
-        val ivFolderPrev = ImageView(this).apply {
-            val sz = (22 * d).toInt()
-            layoutParams = android.widget.FrameLayout.LayoutParams(sz, sz, Gravity.CENTER)
-            setImageResource(if (isColorful) R.drawable.ic_avatar_cinema else R.drawable.ic_folder)
-            setColorFilter(previewAccent)
-        }
-        badgePreview.addView(ivFolderPrev)
-        ThemeEngine.applyIconBadgeShape(
-            badgePreview,
-            ivFolderPrev,
-            prefs.folderShape,
-            prefs.iconPackStyle,
-            previewAccent,
-            prefs.folderBorderEnabled
-        )
-        folderPreview.addView(badgePreview)
-        folderPreview.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(TextView(this@MainActivity).apply {
-                text = "Movies 4K HDR"
-                textSize = 13f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(palette.textPrimary)
+        for (i in 0 until colsPrev) {
+            val itemAccent = if (isColorful) {
+                intArrayOf(Color.parseColor("#FF5A5F"), Color.parseColor("#00A699"), Color.parseColor("#7C4DFF"))[i % 3]
+            } else {
+                palette.primary
+            }
+            val tile = LinearLayout(this).apply {
+                orientation = if (colsPrev == 1) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+                gravity = if (colsPrev == 1) Gravity.CENTER_VERTICAL else Gravity.CENTER_HORIZONTAL
+                setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (i < colsPrev - 1) marginEnd = (6 * d).toInt()
+                }
+            }
+            ThemeEngine.applyFolderCardAppearance(
+                tile,
+                palette,
+                prefs.folderShape,
+                prefs.folderSurfaceStyle,
+                prefs.folderBorderEnabled,
+                customTint = if (isColorful) itemAccent else null,
+                clickableRipple = false
+            )
+            val badgePreview = android.widget.FrameLayout(this).apply {
+                val sz = (36 * d).toInt()
+                layoutParams = LinearLayout.LayoutParams(sz, sz).apply {
+                    if (colsPrev == 1) marginEnd = (10 * d).toInt() else bottomMargin = (6 * d).toInt()
+                }
+            }
+            val ivFolderPrev = ImageView(this).apply {
+                val sz = (20 * d).toInt()
+                layoutParams = android.widget.FrameLayout.LayoutParams(sz, sz, Gravity.CENTER)
+                setImageResource(if (isColorful) R.drawable.ic_avatar_cinema else R.drawable.ic_folder)
+                setColorFilter(itemAccent)
+            }
+            badgePreview.addView(ivFolderPrev)
+            ThemeEngine.applyIconBadgeShape(
+                badgePreview,
+                ivFolderPrev,
+                prefs.folderShape,
+                prefs.iconPackStyle,
+                itemAccent,
+                prefs.folderBorderEnabled
+            )
+            tile.addView(badgePreview)
+            tile.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = if (colsPrev == 1) Gravity.START else Gravity.CENTER_HORIZONTAL
+                addView(TextView(this@MainActivity).apply {
+                    text = if (colsPrev == 1) "Movies 4K HDR" else "Folder ${i + 1}"
+                    textSize = if (colsPrev == 3) 11f else 12.5f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    setTextColor(palette.textPrimary)
+                })
+                addView(TextView(this@MainActivity).apply {
+                    text = if (colsPrev == 1) "${prefs.folderShape.label} • ${prefs.iconPackStyle.label}" else "12 videos"
+                    textSize = 10f
+                    setTextColor(palette.textSecondary)
+                })
             })
-            addView(TextView(this@MainActivity).apply {
-                text = "${prefs.folderShape.label} • ${prefs.iconPackStyle.label} Icons"
-                textSize = 11f
-                setTextColor(palette.textSecondary)
-            })
-        })
-        cardFolder.addView(folderPreview)
+            folderPrevRow.addView(tile)
+        }
+        cardFolder.addView(folderPrevRow)
+
+        addSubTitle(cardFolder, "Homepage Folder Columns (1 / 2 / 3)")
+        addChipRow(
+            cardFolder,
+            listOf(1 to "1 Column", 2 to "2 Columns", 3 to "3 Columns").map { (c, label) ->
+                Triple(label, prefs.homeGridColumns == c) {
+                    prefs.homeGridColumns = c
+                    b.recyclerView.recycledViewPool.clear()
+                    folderAdapter.notifyDataSetChanged()
+                    refreshAll()
+                }
+            }
+        )
 
         addSubTitle(cardFolder, "Folder & Icon Shape")
         addChipRow(
@@ -1414,16 +1448,6 @@ class MainActivity : AppCompatActivity() {
         addToggle(cardFolder, "Folder & Icon Border", prefs.folderBorderEnabled) {
             prefs.folderBorderEnabled = it; refreshAll()
         }
-
-        addSubTitle(cardFolder, "Homepage Folder Columns")
-        addChipRow(
-            cardFolder,
-            listOf(1, 2, 3).map { c ->
-                Triple("$c Col", prefs.homeGridColumns == c) {
-                    prefs.homeGridColumns = c; refreshAll()
-                }
-            }
-        )
 
         // CARD 3: Dual-Tone Header & Bottom Navigation Bar
         val cardBars = createCard("Dual-Tone Header & Bottom Bar", "Live blur, liquid glass & surface controls")
