@@ -102,7 +102,8 @@ class PlayerActivity : AppCompatActivity() {
     private var isBackgroundPlayEnabled = false
     private var isUserSeeking = false
     private var isLoopSingle = false
-    private var wasPaused = false
+    private var wasStopped = false
+    private var pendingGlRebind = false
 
     private var abPointAMs: Long = -1L
     private var abPointBMs: Long = -1L
@@ -363,7 +364,12 @@ class PlayerActivity : AppCompatActivity() {
         b.glSurfaceView.onSurfaceReady = { surface ->
             glSurfaceReady = surface
             if (useGlShader) {
-                PlayerHolder.attachSurface(surface)
+                if (pendingGlRebind) {
+                    pendingGlRebind = false
+                    rebindPlayerAfterBackground()
+                } else {
+                    PlayerHolder.attachSurface(surface)
+                }
             }
         }
         b.glSurfaceView.onSurfaceDestroyedCallback = {
@@ -1793,18 +1799,35 @@ class PlayerActivity : AppCompatActivity() {
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
+    private fun rebindPlayerAfterBackground() {
+        val p = exoPlayer ?: return
+        val item = p.currentMediaItem ?: return
+        val pos = p.currentPosition.coerceAtLeast(0L)
+        val resumePlay = p.playWhenReady || PlayerHolder.isBackgroundServiceActive
+        p.stop()
+        p.clearVideoSurface()
+        if (useGlShader) {
+            glSurfaceReady?.let { PlayerHolder.attachSurface(it) }
+        } else {
+            PlayerHolder.attachTextureView(b.directSurfaceView)
+        }
+        applySubtitleGate(p)
+        p.setMediaItem(item, pos)
+        p.prepare()
+        p.playWhenReady = resumePlay
+    }
+
     override fun onResume() {
         super.onResume()
-        val returningFromPause = wasPaused
-        wasPaused = false
+        val returningFromStop = wasStopped
+        wasStopped = false
         syncRenderSurfaceMode()
-        if (returningFromPause) {
-            val p = exoPlayer
-            if (p != null && p.playbackState == Player.STATE_READY) {
-                val pos = p.currentPosition
-                if (pos > 0L) {
-                    p.seekTo(pos)
-                }
+        if (returningFromStop) {
+            if (useGlShader && glSurfaceReady == null) {
+                pendingGlRebind = true
+            } else {
+                pendingGlRebind = false
+                rebindPlayerAfterBackground()
             }
         }
         if (PlayerHolder.isBackgroundServiceActive) {
@@ -1815,7 +1838,6 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
-        wasPaused = true
         handler.removeCallbacks(progressTicker)
 
         val p = exoPlayer
@@ -1833,6 +1855,13 @@ class PlayerActivity : AppCompatActivity() {
             ContextCompat.startForegroundService(this, Intent(this, BackgroundAudioService::class.java))
         } else if (!isChangingConfigurations) {
             p?.pause()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isInPictureInPictureMode && !isChangingConfigurations) {
+            wasStopped = true
         }
     }
 

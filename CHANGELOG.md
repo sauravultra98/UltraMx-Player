@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.17.2
+- **Root Fix for Minimize / App-Switch Video Freeze:** When returning from background (`onStop` -> `onResume`), `PlayerActivity` now cleanly stops `ExoPlayer`, clears and re-attaches the live `TextureView` / GL `Surface`, and re-prepares the media item at the exact saved position (`rebindPlayerAfterBackground`) so hardware `MediaCodec` decoders never stay stuck on an abandoned background buffer.
+
 ## v1.17.1
 - **Fixed Minimize / App-Switch Video Frame Freeze:** Replaced `SurfaceView` with `TextureView` (`PlayerHolder.attachTextureView`), enabled `preserveEGLContextOnPause` on `VideoGlSurfaceView`, and added a resume frame-sync (`seekTo(currentPosition)`) in `PlayerActivity.onResume` so video continues smoothly instead of freezing while audio plays.
 
