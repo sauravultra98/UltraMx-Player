@@ -325,6 +325,16 @@ class PlayerActivity : AppCompatActivity() {
             },
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
+        ContextCompat.registerReceiver(
+            this,
+            noisyAudioReceiver,
+            IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+            ContextCompat.RECEIVER_EXPORTED
+        )
+
+        PlayerHolder.onNextTrack = { runOnUiThread { playNextVideo(1) } }
+        PlayerHolder.onPrevTrack = { runOnUiThread { playNextVideo(-1) } }
+        PlayerHolder.onSeekDelta = { deltaMs -> runOnUiThread { seekBy(deltaMs) } }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -1914,13 +1924,69 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
+    private val noisyAudioReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
+                exoPlayer?.pause()
+            }
+        }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
+        val p = exoPlayer
+        when (keyCode) {
+            android.view.KeyEvent.KEYCODE_MEDIA_PLAY -> {
+                p?.play()
+                return true
+            }
+            android.view.KeyEvent.KEYCODE_MEDIA_PAUSE,
+            android.view.KeyEvent.KEYCODE_MEDIA_STOP -> {
+                p?.pause()
+                return true
+            }
+            android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            android.view.KeyEvent.KEYCODE_HEADSETHOOK -> {
+                if (p != null) {
+                    if (p.isPlaying) p.pause() else p.play()
+                }
+                return true
+            }
+            android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> {
+                playNextVideo(1)
+                return true
+            }
+            android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
+                playNextVideo(-1)
+                return true
+            }
+            android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
+                seekBy(prefs.doubleTapSeekSec * 1000L)
+                return true
+            }
+            android.view.KeyEvent.KEYCODE_MEDIA_REWIND -> {
+                seekBy(-prefs.doubleTapSeekSec * 1000L)
+                return true
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         try {
             unregisterReceiver(pipActionReceiver)
         } catch (_: Exception) {
         }
+        try {
+            unregisterReceiver(noisyAudioReceiver)
+        } catch (_: Exception) {
+        }
         exoPlayer?.removeListener(playerListener)
+        if (isFinishing) {
+            PlayerHolder.onNextTrack = null
+            PlayerHolder.onPrevTrack = null
+            PlayerHolder.onSeekDelta = null
+        }
         if (isFinishing && !isBackgroundPlayEnabled) {
             PlayerHolder.releaseAll()
         }

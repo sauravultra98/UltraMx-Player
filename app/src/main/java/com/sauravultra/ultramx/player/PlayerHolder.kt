@@ -1,16 +1,20 @@
 package com.sauravultra.ultramx.player
 
 import android.content.Context
+import android.content.Intent
 import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
+import android.view.KeyEvent
 import android.view.Surface
 import android.view.TextureView
+import androidx.core.content.IntentCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -18,6 +22,7 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.session.MediaSession
 import com.sauravultra.ultramx.UltraMxApp
 import com.sauravultra.ultramx.data.DecoderMode
 import com.sauravultra.ultramx.data.MediaScanner
@@ -39,12 +44,20 @@ object PlayerHolder {
     private var equalizer: Equalizer? = null
     private var loudnessEnhancer: LoudnessEnhancer? = null
     private var currentAudioSessionId: Int = C.AUDIO_SESSION_ID_UNSET
+    private var mediaSession: MediaSession? = null
+
+    var onNextTrack: (() -> Unit)? = null
+    var onPrevTrack: (() -> Unit)? = null
+    var onSeekDelta: ((Long) -> Unit)? = null
 
     val eqPresetNames = listOf("Flat", "Bass Boost", "Cinema", "Dialogue", "Night")
 
     fun getOrCreatePlayer(context: Context, mode: DecoderMode = decoderMode): ExoPlayer {
         val existing = player
         if (existing != null && mode == decoderMode) {
+            if (mediaSession == null) {
+                attachMediaSession(context.applicationContext, existing)
+            }
             return existing
         }
         return rebuildPlayer(context.applicationContext, mode)
@@ -57,6 +70,8 @@ object PlayerHolder {
         val prevPlay = prev?.playWhenReady ?: false
         val prevSpeed = prev?.playbackParameters?.speed ?: 1.0f
 
+        mediaSession?.release()
+        mediaSession = null
         releaseAudioEffects()
         prev?.release()
 
@@ -130,7 +145,65 @@ object PlayerHolder {
         }
 
         player = exo
+        attachMediaSession(context.applicationContext, exo)
         return exo
+    }
+
+    private fun attachMediaSession(appContext: Context, exo: ExoPlayer) {
+        mediaSession?.release()
+        mediaSession = MediaSession.Builder(appContext, exo)
+            .setId("ultramx_session_${System.currentTimeMillis()}")
+            .setCallback(object : MediaSession.Callback {
+                override fun onConnect(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo
+                ): MediaSession.ConnectionResult {
+                    val commands = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
+                        .add(Player.COMMAND_SEEK_TO_NEXT)
+                        .add(Player.COMMAND_SEEK_TO_PREVIOUS)
+                        .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                        .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+                        .build()
+                    return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                        .setAvailablePlayerCommands(commands)
+                        .build()
+                }
+
+                override fun onMediaButtonEvent(
+                    session: MediaSession,
+                    controllerInfo: MediaSession.ControllerInfo,
+                    intent: Intent
+                ): Boolean {
+                    val keyEvent = IntentCompat.getParcelableExtra(
+                        intent,
+                        Intent.EXTRA_KEY_EVENT,
+                        KeyEvent::class.java
+                    ) ?: return super.onMediaButtonEvent(session, controllerInfo, intent)
+                    if (keyEvent.action != KeyEvent.ACTION_DOWN) {
+                        return super.onMediaButtonEvent(session, controllerInfo, intent)
+                    }
+                    return when (keyEvent.keyCode) {
+                        KeyEvent.KEYCODE_MEDIA_NEXT -> {
+                            onNextTrack?.invoke()
+                            true
+                        }
+                        KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
+                            onPrevTrack?.invoke()
+                            true
+                        }
+                        KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
+                            onSeekDelta?.invoke(10_000L)
+                            true
+                        }
+                        KeyEvent.KEYCODE_MEDIA_REWIND -> {
+                            onSeekDelta?.invoke(-10_000L)
+                            true
+                        }
+                        else -> super.onMediaButtonEvent(session, controllerInfo, intent)
+                    }
+                }
+            })
+            .build()
     }
 
     fun buildMediaItem(
@@ -274,6 +347,11 @@ object PlayerHolder {
     }
 
     fun releaseAll() {
+        mediaSession?.release()
+        mediaSession = null
+        onNextTrack = null
+        onPrevTrack = null
+        onSeekDelta = null
         releaseAudioEffects()
         player?.release()
         player = null

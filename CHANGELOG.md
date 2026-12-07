@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.18.0
+- **Bluetooth Earbuds & OnePlus Buds Support (MediaSession + In-Ear Detection + Gestures):** Added an active Media3 `MediaSession` in `PlayerHolder`, `ACTION_AUDIO_BECOMING_NOISY` receiver, and `onKeyDown` media key handling in `PlayerActivity` so taking off earbuds pauses video playback and bud gestures (Play/Pause, Next Video, Previous Video, Fast-Forward/Rewind) control video playback directly.
+
 ## v1.17.4
 - **Fixed GL Surface Resume Freeze (`preserveEGLContextOnPause = false`):** Disabled `preserveEGLContextOnPause` in `VideoGlSurfaceView` and added an `onSurfaceChanged` fallback so `onSurfaceReady` always fires after `surfaceDestroyed` -> `onResume()` when GPU color/saturation filters are active (`useGl=true`).
 
