@@ -38,6 +38,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         preserveEGLContextOnPause = true
         renderer = VideoRenderer()
         setRenderer(renderer)
+        preserveEGLContextOnPause = true
         renderMode = RENDERMODE_WHEN_DIRTY
     }
 

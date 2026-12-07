@@ -5,7 +5,7 @@ import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
 import android.view.Surface
-import android.view.SurfaceView
+import android.view.TextureView
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -245,9 +245,9 @@ object PlayerHolder {
         }
     }
 
-    fun attachSurfaceView(surfaceView: SurfaceView?) {
-        if (surfaceView != null) {
-            player?.setVideoSurfaceView(surfaceView)
+    fun attachTextureView(textureView: TextureView?) {
+        if (textureView != null) {
+            player?.setVideoTextureView(textureView)
         }
     }
 

@@ -102,6 +102,7 @@ class PlayerActivity : AppCompatActivity() {
     private var isBackgroundPlayEnabled = false
     private var isUserSeeking = false
     private var isLoopSingle = false
+    private var wasPaused = false
 
     private var abPointAMs: Long = -1L
     private var abPointBMs: Long = -1L
@@ -371,25 +372,6 @@ class PlayerActivity : AppCompatActivity() {
                 PlayerHolder.clearSurface()
             }
         }
-        b.directSurfaceView.holder.addCallback(object : android.view.SurfaceHolder.Callback {
-            override fun surfaceCreated(holder: android.view.SurfaceHolder) {
-                if (!useGlShader) {
-                    PlayerHolder.attachSurfaceView(b.directSurfaceView)
-                }
-            }
-
-            override fun surfaceChanged(holder: android.view.SurfaceHolder, format: Int, width: Int, height: Int) {
-                if (!useGlShader) {
-                    PlayerHolder.attachSurfaceView(b.directSurfaceView)
-                }
-            }
-
-            override fun surfaceDestroyed(holder: android.view.SurfaceHolder) {
-                if (!useGlShader) {
-                    PlayerHolder.clearSurface()
-                }
-            }
-        })
         syncRenderSurfaceMode()
     }
 
@@ -404,7 +386,7 @@ class PlayerActivity : AppCompatActivity() {
         } else {
             b.glSurfaceView.visibility = View.GONE
             b.aspectFrame.visibility = View.VISIBLE
-            PlayerHolder.attachSurfaceView(b.directSurfaceView)
+            PlayerHolder.attachTextureView(b.directSurfaceView)
         }
         applyAspectAndZoom()
     }
@@ -1607,25 +1589,12 @@ class PlayerActivity : AppCompatActivity() {
         if (useGlShader) {
             b.glSurfaceView.captureFrame { bmp -> saveCapturedBitmap(bmp) }
         } else {
-            val w = b.directSurfaceView.width
-            val h = b.directSurfaceView.height
-            if (w <= 0 || h <= 0) {
+            val bmp = b.directSurfaceView.bitmap
+            if (bmp != null) {
+                saveCapturedBitmap(bmp)
+            } else {
                 Toast.makeText(this, "Video surface not ready", Toast.LENGTH_SHORT).show()
-                return
             }
-            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            PixelCopy.request(
-                b.directSurfaceView,
-                bmp,
-                { result ->
-                    if (result == PixelCopy.SUCCESS) {
-                        saveCapturedBitmap(bmp)
-                    } else {
-                        Toast.makeText(this, "Could not capture frame", Toast.LENGTH_SHORT).show()
-                    }
-                },
-                handler
-            )
         }
     }
 
@@ -1826,7 +1795,18 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        val returningFromPause = wasPaused
+        wasPaused = false
         syncRenderSurfaceMode()
+        if (returningFromPause) {
+            val p = exoPlayer
+            if (p != null && p.playbackState == Player.STATE_READY) {
+                val pos = p.currentPosition
+                if (pos > 0L) {
+                    p.seekTo(pos)
+                }
+            }
+        }
         if (PlayerHolder.isBackgroundServiceActive) {
             stopService(Intent(this, BackgroundAudioService::class.java))
         }
@@ -1835,6 +1815,7 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        wasPaused = true
         handler.removeCallbacks(progressTicker)
 
         val p = exoPlayer

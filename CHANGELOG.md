@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.17.1
+- **Fixed Minimize / App-Switch Video Frame Freeze:** Replaced `SurfaceView` with `TextureView` (`PlayerHolder.attachTextureView`), enabled `preserveEGLContextOnPause` on `VideoGlSurfaceView`, and added a resume frame-sync (`seekTo(currentPosition)`) in `PlayerActivity.onResume` so video continues smoothly instead of freezing while audio plays.
+
 ## v1.17.0
 - **Retain Video Zoom & Aspect Selection:** Selected zoom scale and aspect ratio (`Fit`, `Fill`, `Stretch`, `16:9`, `4:3`, `Original`) are now saved and restored across videos.
 - **Player Top Bar Back Arrow & Color Toggle:** Restored the back arrow button (`btnBack`) in the player top bar, hid the side floating Color toggle (`btnFloatColor`), and moved the Color/Saturation icon next to `HW+/HW/SW`.
