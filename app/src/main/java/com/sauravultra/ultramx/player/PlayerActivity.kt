@@ -201,6 +201,7 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            PlaybackLogger.log(this@PlayerActivity, "onPlaybackStateChanged state=$playbackState pos=${exoPlayer?.currentPosition}")
             b.bufferingSpinner.visibility =
                 if (playbackState == Player.STATE_BUFFERING) View.VISIBLE else View.GONE
 
@@ -215,7 +216,12 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
 
+        override fun onRenderedFirstFrame() {
+            PlaybackLogger.log(this@PlayerActivity, "onRenderedFirstFrame mode=${PlayerHolder.decoderMode} useGl=$useGlShader")
+        }
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            PlaybackLogger.log(this@PlayerActivity, "onIsPlayingChanged isPlaying=$isPlaying pos=${exoPlayer?.currentPosition}")
             b.btnPlayPause.setImageResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
             if (isInPictureInPictureMode) updatePipParams()
         }
@@ -363,6 +369,7 @@ class PlayerActivity : AppCompatActivity() {
         b.glSurfaceView.setAspectMode(currentAspect)
         b.glSurfaceView.onSurfaceReady = { surface ->
             glSurfaceReady = surface
+            PlaybackLogger.log(this, "glSurface.onSurfaceReady valid=${surface.isValid} useGl=$useGlShader pendingRebind=$pendingGlRebind")
             if (useGlShader) {
                 if (pendingGlRebind) {
                     pendingGlRebind = false
@@ -374,6 +381,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         b.glSurfaceView.onSurfaceDestroyedCallback = {
             glSurfaceReady = null
+            PlaybackLogger.log(this, "glSurface.destroyed useGl=$useGlShader")
             if (useGlShader) {
                 PlayerHolder.clearSurface()
             }
@@ -384,6 +392,10 @@ class PlayerActivity : AppCompatActivity() {
     private fun syncRenderSurfaceMode() {
         val shouldUseGl = !currentFilter.isDefault()
         useGlShader = shouldUseGl
+        PlaybackLogger.log(
+            this,
+            "syncRenderSurfaceMode useGl=$shouldUseGl texAvail=${b.directSurfaceView.isAvailable} glReady=${glSurfaceReady != null} mode=${PlayerHolder.decoderMode}"
+        )
         if (shouldUseGl) {
             b.aspectFrame.visibility = View.GONE
             b.glSurfaceView.visibility = View.VISIBLE
@@ -689,6 +701,10 @@ class PlayerActivity : AppCompatActivity() {
             ToolItem("Media Info", false) {
                 b.playerToolsSheet.visibility = View.GONE
                 showMediaInfoDialog()
+            },
+            ToolItem("Playback Logs", false) {
+                b.playerToolsSheet.visibility = View.GONE
+                showPlaybackLogsDialog()
             }
         )
 
@@ -1591,6 +1607,30 @@ class PlayerActivity : AppCompatActivity() {
         ThemeEngine.showStyledDialog(this, palette, "Media Properties", tv, positiveText = "OK")
     }
 
+    private fun showPlaybackLogsDialog() {
+        val tv = TextView(this).apply {
+            text = PlaybackLogger.readAll(this@PlayerActivity)
+            textSize = 11f
+            typeface = Typeface.MONOSPACE
+            setTextColor(palette.textPrimary)
+            setTextIsSelectable(true)
+        }
+        ThemeEngine.showStyledDialog(
+            context = this,
+            palette = palette,
+            title = "Playback Logs",
+            bodyView = tv,
+            positiveText = "Copy Logs",
+            onPositive = { PlaybackLogger.copyToClipboard(this) },
+            neutralText = "Clear",
+            onNeutral = {
+                PlaybackLogger.clear(this)
+                Toast.makeText(this, "Playback logs cleared", Toast.LENGTH_SHORT).show()
+            },
+            negativeText = "Close"
+        )
+    }
+
     private fun captureScreenshot() {
         if (useGlShader) {
             b.glSurfaceView.captureFrame { bmp -> saveCapturedBitmap(bmp) }
@@ -1800,27 +1840,31 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun rebindPlayerAfterBackground() {
-        val p = exoPlayer ?: return
-        val item = p.currentMediaItem ?: return
-        val pos = p.currentPosition.coerceAtLeast(0L)
-        val resumePlay = p.playWhenReady || PlayerHolder.isBackgroundServiceActive
-        p.stop()
-        p.clearVideoSurface()
-        if (useGlShader) {
-            glSurfaceReady?.let { PlayerHolder.attachSurface(it) }
-        } else {
-            PlayerHolder.attachTextureView(b.directSurfaceView)
-        }
-        applySubtitleGate(p)
-        p.setMediaItem(item, pos)
-        p.prepare()
-        p.playWhenReady = resumePlay
+        val oldP = exoPlayer ?: return
+        if (oldP.currentMediaItem == null) return
+        val wasPlaying = oldP.playWhenReady || PlayerHolder.isBackgroundServiceActive
+        val pos = oldP.currentPosition.coerceAtLeast(0L)
+        PlaybackLogger.log(
+            this,
+            "rebindPlayerAfterBackground: rebuilding ExoPlayer pos=$pos wasPlaying=$wasPlaying mode=${PlayerHolder.decoderMode} useGl=$useGlShader texAvail=${b.directSurfaceView.isAvailable}"
+        )
+        oldP.removeListener(playerListener)
+        val newP = PlayerHolder.rebuildPlayer(applicationContext, PlayerHolder.decoderMode)
+        exoPlayer = newP
+        newP.addListener(playerListener)
+        newP.playWhenReady = wasPlaying
+        applySubtitleGate(newP)
+        syncRenderSurfaceMode()
     }
 
     override fun onResume() {
         super.onResume()
         val returningFromStop = wasStopped
         wasStopped = false
+        PlaybackLogger.log(
+            this,
+            "onResume: returningFromStop=$returningFromStop useGl=$useGlShader glReady=${glSurfaceReady != null} texAvail=${b.directSurfaceView.isAvailable}"
+        )
         syncRenderSurfaceMode()
         if (returningFromStop) {
             if (useGlShader && glSurfaceReady == null) {
@@ -1841,6 +1885,10 @@ class PlayerActivity : AppCompatActivity() {
         handler.removeCallbacks(progressTicker)
 
         val p = exoPlayer
+        PlaybackLogger.log(
+            this,
+            "onPause: pos=${p?.currentPosition} isPlaying=${p?.isPlaying} pip=$isInPictureInPictureMode bgPlay=$isBackgroundPlayEnabled finishing=$isFinishing"
+        )
         if (p != null && videoUriString.isNotBlank()) {
             prefs.savePosition(videoUriString, p.currentPosition, p.duration)
         }
@@ -1860,6 +1908,7 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        PlaybackLogger.log(this, "onStop: pip=$isInPictureInPictureMode cfgChange=$isChangingConfigurations")
         if (!isInPictureInPictureMode && !isChangingConfigurations) {
             wasStopped = true
         }

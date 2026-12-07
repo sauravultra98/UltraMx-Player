@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.17.3
+- **Full ExoPlayer Rebuild on Resume + Playback Log Recorder:** `rebindPlayerAfterBackground` now calls `PlayerHolder.rebuildPlayer` to tear down and recreate `ExoPlayer` + decoders cleanly after `onStop()` -> `onResume()`, and added `PlaybackLogger` (accessible under **Player Options → Playback Logs** with Copy & Clear) to record lifecycle, surface, decoder, and frame-render events.
+
 ## v1.17.2
 - **Root Fix for Minimize / App-Switch Video Freeze:** When returning from background (`onStop` -> `onResume`), `PlayerActivity` now cleanly stops `ExoPlayer`, clears and re-attaches the live `TextureView` / GL `Surface`, and re-prepares the media item at the exact saved position (`rebindPlayerAfterBackground`) so hardware `MediaCodec` decoders never stay stuck on an abandoned background buffer.
 
