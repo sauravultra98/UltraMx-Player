@@ -287,12 +287,14 @@ object MediaScanner {
         video: VideoItem,
         targetFolderPath: String,
         targetFolderName: String,
-        isMove: Boolean
+        isMove: Boolean,
+        onProgress: ((Long, Long) -> Unit)? = null
     ): TransferResult = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val srcUri = Uri.parse(video.uriString)
         val fileName = video.displayName.ifBlank { "${video.title}.mp4" }
         val mime = video.mimeType.ifBlank { "video/mp4" }
+        val totalBytes = video.sizeBytes.coerceAtLeast(0L)
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -309,7 +311,7 @@ object MediaScanner {
                 try {
                     resolver.openInputStream(srcUri)?.use { input ->
                         resolver.openOutputStream(destUri)?.use { output ->
-                            input.copyTo(output, bufferSize = 64 * 1024)
+                            copyStreamWithProgress(input, output, totalBytes, onProgress)
                         } ?: return@withContext TransferResult(false, errorMessage = "Could not open destination stream")
                     } ?: return@withContext TransferResult(false, errorMessage = "Could not read source video")
 
@@ -350,9 +352,10 @@ object MediaScanner {
                 }
                 val srcFile = File(video.path)
                 if (srcFile.exists()) {
+                    val srcLen = srcFile.length().coerceAtLeast(totalBytes)
                     srcFile.inputStream().use { input ->
                         destFile.outputStream().use { output ->
-                            input.copyTo(output, bufferSize = 64 * 1024)
+                            copyStreamWithProgress(input, output, srcLen, onProgress)
                         }
                     }
                     if (isMove) {
@@ -362,7 +365,7 @@ object MediaScanner {
                 } else {
                     resolver.openInputStream(srcUri)?.use { input ->
                         destFile.outputStream().use { output ->
-                            input.copyTo(output, bufferSize = 64 * 1024)
+                            copyStreamWithProgress(input, output, totalBytes, onProgress)
                         }
                     }
                     if (isMove) {
@@ -374,6 +377,36 @@ object MediaScanner {
             }
         } catch (e: Exception) {
             TransferResult(false, errorMessage = e.localizedMessage)
+        }
+    }
+
+    private suspend fun copyStreamWithProgress(
+        input: java.io.InputStream,
+        output: java.io.OutputStream,
+        totalBytes: Long,
+        onProgress: ((Long, Long) -> Unit)?
+    ) {
+        val buffer = ByteArray(64 * 1024)
+        var copied = 0L
+        var lastEmitMs = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read <= 0) break
+            output.write(buffer, 0, read)
+            copied += read
+            val now = android.os.SystemClock.uptimeMillis()
+            if (onProgress != null && (now - lastEmitMs >= 80L || (totalBytes > 0L && copied >= totalBytes))) {
+                lastEmitMs = now
+                withContext(Dispatchers.Main) {
+                    onProgress(copied, totalBytes)
+                }
+            }
+        }
+        output.flush()
+        if (onProgress != null) {
+            withContext(Dispatchers.Main) {
+                onProgress(copied, totalBytes.coerceAtLeast(copied))
+            }
         }
     }
 

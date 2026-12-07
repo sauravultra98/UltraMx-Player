@@ -653,11 +653,28 @@ class MainActivity : AppCompatActivity() {
 
         ThemeEngine.applyCardSurface(b.profileCard, palette, clickableRipple = false)
         ThemeEngine.applyCardSurface(b.aboutAppCard, palette, clickableRipple = false)
+        ThemeEngine.applyCardSurface(b.aboutChangelogCard, palette, clickableRipple = false)
         b.tvProfileName.text = prefs.userProfileName
         b.tvProfileName.setTextColor(palette.textPrimary)
         b.tvChooseAvatarLabel.setTextColor(palette.textSecondary)
         b.tvAboutTitle.setTextColor(palette.textPrimary)
         b.tvAboutBody.setTextColor(palette.textSecondary)
+        b.tvAboutChangelogTitle.setTextColor(palette.textPrimary)
+        b.tvAboutChangelogBody.setTextColor(palette.textSecondary)
+        b.tvAboutChangelogBody.text = """
+            v1.17.0
+            • Retain selected video zoom/aspect mode across playback
+            • Player back arrow, top-bar Color toggle next to SW/HW, and screen-move lock toggle
+            • Subtitle vertical up/down position controls & MX Player Pro swipe-seek progress bar
+            • Fixed minimize/resume video freeze & brightness gesture reliability
+            • Copy/Move progress bar UI, white OTA Download text, enlarged header/bottom bar, profile icon in About tab, and 3-version changelog
+
+            v1.16.0
+            • Move & Copy videos between existing folders or create a new folder in Movies/
+
+            v1.15.0
+            • True OS-level Display Size / Element DPI scaling (50%–130%) alongside Font Size Scale
+        """.trimIndent()
         b.btnPickAvatarPhoto.setBackgroundColor(palette.primary)
         b.btnCheckOtaFromAbout.setBackgroundColor(palette.primary)
         b.btnEditProfileName.setTextColor(palette.primary)
@@ -732,6 +749,29 @@ class MainActivity : AppCompatActivity() {
                 iv.setImageResource(avatarIcons[idx])
                 iv.setColorFilter(Color.WHITE)
             }
+        }
+
+        // Bottom bar About icon: show selected profile photo if set, otherwise keep default icon
+        if (customUri.isNotBlank()) {
+            try {
+                b.ivNavAbout.clipToOutline = true
+                b.ivNavAbout.outlineProvider = object : ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: Outline) {
+                        outline.setOval(0, 0, view.width, view.height)
+                    }
+                }
+                b.ivNavAbout.scaleType = ImageView.ScaleType.CENTER_CROP
+                b.ivNavAbout.clearColorFilter()
+                b.ivNavAbout.setImageURI(Uri.parse(customUri))
+            } catch (_: Exception) {
+                b.ivNavAbout.clipToOutline = false
+                b.ivNavAbout.scaleType = ImageView.ScaleType.FIT_CENTER
+                b.ivNavAbout.setImageResource(R.drawable.ic_person)
+            }
+        } else {
+            b.ivNavAbout.clipToOutline = false
+            b.ivNavAbout.scaleType = ImageView.ScaleType.FIT_CENTER
+            b.ivNavAbout.setImageResource(R.drawable.ic_person)
         }
     }
 
@@ -899,7 +939,11 @@ class MainActivity : AppCompatActivity() {
             val selected = currentTab == tab
             val (iv, tv) = icons
             val color = if (selected) palette.primary else palette.textSecondary
-            iv.setColorFilter(color)
+            if (tab == Tab.ABOUT && prefs.userAvatarUri.isNotBlank()) {
+                iv.clearColorFilter()
+            } else {
+                iv.setColorFilter(color)
+            }
             tv.setTextColor(color)
             if (selected) {
                 ThemeEngine.applyPillSurface(
@@ -1889,11 +1933,45 @@ class MainActivity : AppCompatActivity() {
         targetFolderName: String,
         isMove: Boolean
     ) {
-        Toast.makeText(
+        val d = resources.displayMetrics.density
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val statusTv = TextView(this).apply {
+            text = "${if (isMove) "Moving" else "Copying"} ${video.displayName} to $targetFolderName..."
+            textSize = 13f
+            setTextColor(palette.textPrimary)
+            setPadding(0, 0, 0, (10 * d).toInt())
+        }
+        val progressBar = android.widget.ProgressBar(
             this,
-            "${if (isMove) "Moving" else "Copying"} ${video.displayName}...",
-            Toast.LENGTH_SHORT
-        ).show()
+            null,
+            android.R.attr.progressBarStyleHorizontal
+        ).apply {
+            max = 100
+            progress = 0
+            isIndeterminate = video.sizeBytes <= 0L
+            progressTintList = android.content.res.ColorStateList.valueOf(palette.primary)
+        }
+        val pctTv = TextView(this).apply {
+            text = "0% (${MediaScanner.formatSize(0L)} / ${MediaScanner.formatSize(video.sizeBytes)})"
+            textSize = 12f
+            setTextColor(palette.textSecondary)
+            setPadding(0, (8 * d).toInt(), 0, 0)
+        }
+        body.addView(statusTv)
+        body.addView(progressBar)
+        body.addView(pctTv)
+
+        val dialog = ThemeEngine.showStyledDialog(
+            context = this,
+            palette = palette,
+            title = if (isMove) "Moving Video" else "Copying Video",
+            bodyView = body,
+            positiveText = "Hide"
+        )
+        dialog.setCancelable(false)
+
         lifecycleScope.launch {
             val result = MediaScanner.copyOrMoveVideo(
                 this@MainActivity,
@@ -1901,7 +1979,18 @@ class MainActivity : AppCompatActivity() {
                 targetFolderPath,
                 targetFolderName,
                 isMove
-            )
+            ) { copied, total ->
+                if (total > 0L) {
+                    val pct = ((copied * 100L) / total).toInt().coerceIn(0, 100)
+                    progressBar.isIndeterminate = false
+                    progressBar.progress = pct
+                    pctTv.text = "$pct% (${MediaScanner.formatSize(copied)} / ${MediaScanner.formatSize(total)})"
+                } else {
+                    progressBar.isIndeterminate = true
+                    pctTv.text = MediaScanner.formatSize(copied)
+                }
+            }
+            if (dialog.isShowing) dialog.dismiss()
             if (result.success) {
                 val pendingUri = result.pendingDeleteUri
                 if (isMove && pendingUri != null) {

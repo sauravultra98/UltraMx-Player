@@ -39,6 +39,7 @@ class OtaBottomSheet(
         binding.tvOtaProgressLabel.setTextColor(palette.textSecondary)
         binding.ivOtaIcon.setColorFilter(palette.primary)
         binding.btnOtaAction.setBackgroundColor(palette.primary)
+        binding.btnOtaAction.setTextColor(android.graphics.Color.WHITE)
 
         binding.btnOtaClose.setOnClickListener { dismiss() }
         binding.btnOtaAction.setOnClickListener {

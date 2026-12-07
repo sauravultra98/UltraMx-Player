@@ -152,6 +152,20 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean(KEY_GESTURES_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_GESTURES_ENABLED, value).apply()
 
+    var screenMoveEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SCREEN_MOVE_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_SCREEN_MOVE_ENABLED, value).apply()
+
+    var savedAspectMode: AspectMode
+        get() = runCatching {
+            AspectMode.valueOf(prefs.getString(KEY_SAVED_ASPECT_MODE, AspectMode.FIT.name)!!)
+        }.getOrDefault(AspectMode.FIT)
+        set(value) = prefs.edit().putString(KEY_SAVED_ASPECT_MODE, value.name).apply()
+
+    var savedVideoZoom: Float
+        get() = prefs.getFloat(KEY_SAVED_VIDEO_ZOOM, 1.0f).coerceIn(0.5f, 4.0f)
+        set(value) = prefs.edit().putFloat(KEY_SAVED_VIDEO_ZOOM, value.coerceIn(0.5f, 4.0f)).apply()
+
     var autoCheckOta: Boolean
         get() = prefs.getBoolean(KEY_AUTO_CHECK_OTA, true)
         set(value) = prefs.edit().putBoolean(KEY_AUTO_CHECK_OTA, value).apply()
@@ -397,6 +411,9 @@ class PreferencesManager(context: Context) {
         private const val KEY_BACKGROUND_PLAY = "background_play"
         private const val KEY_AUTO_PLAY_NEXT = "auto_play_next"
         private const val KEY_GESTURES_ENABLED = "gestures_enabled"
+        private const val KEY_SCREEN_MOVE_ENABLED = "screen_move_enabled"
+        private const val KEY_SAVED_ASPECT_MODE = "saved_aspect_mode"
+        private const val KEY_SAVED_VIDEO_ZOOM = "saved_video_zoom"
         private const val KEY_AUTO_CHECK_OTA = "auto_check_ota"
         private const val KEY_EQ_PRESET = "eq_preset"
         private const val KEY_LOUDNESS_BOOST = "loudness_boost"

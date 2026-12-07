@@ -293,6 +293,8 @@ class PlayerActivity : AppCompatActivity() {
         palette = ThemeEngine.resolvePalette(this, prefs)
         isBackgroundPlayEnabled = prefs.backgroundPlay
         currentFilter = prefs.defaultFilterConfig
+        currentAspect = prefs.savedAspectMode
+        currentZoom = prefs.savedVideoZoom
         useGlShader = !currentFilter.isDefault()
 
         enterImmersiveMode()
@@ -369,6 +371,25 @@ class PlayerActivity : AppCompatActivity() {
                 PlayerHolder.clearSurface()
             }
         }
+        b.directSurfaceView.holder.addCallback(object : android.view.SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: android.view.SurfaceHolder) {
+                if (!useGlShader) {
+                    PlayerHolder.attachSurfaceView(b.directSurfaceView)
+                }
+            }
+
+            override fun surfaceChanged(holder: android.view.SurfaceHolder, format: Int, width: Int, height: Int) {
+                if (!useGlShader) {
+                    PlayerHolder.attachSurfaceView(b.directSurfaceView)
+                }
+            }
+
+            override fun surfaceDestroyed(holder: android.view.SurfaceHolder) {
+                if (!useGlShader) {
+                    PlayerHolder.clearSurface()
+                }
+            }
+        })
         syncRenderSurfaceMode()
     }
 
@@ -612,12 +633,24 @@ class PlayerActivity : AppCompatActivity() {
                 b.playerToolsSheet.visibility = View.GONE
                 setLockedState(true)
             },
+            ToolItem(if (prefs.screenMoveEnabled) "Move Screen: ON" else "Move Screen: OFF", !prefs.screenMoveEnabled) {
+                prefs.screenMoveEnabled = !prefs.screenMoveEnabled
+                if (!prefs.screenMoveEnabled) {
+                    panX = 0f
+                    panY = 0f
+                    applyAspectAndZoom()
+                }
+                showCenterOsd(if (prefs.screenMoveEnabled) "Move Screen ON" else "Move Screen OFF", "")
+                rebuildToolsGrid()
+            },
             ToolItem("Fit: ${currentAspect.label}", false) {
                 val modes = AspectMode.entries
                 currentAspect = modes[(currentAspect.ordinal + 1) % modes.size]
                 currentZoom = 1.0f
                 panX = 0f
                 panY = 0f
+                prefs.savedAspectMode = currentAspect
+                prefs.savedVideoZoom = currentZoom
                 applyAspectAndZoom()
                 showCenterOsd("Aspect: ${currentAspect.label}", "100% Scale")
                 rebuildToolsGrid()
@@ -725,6 +758,7 @@ class PlayerActivity : AppCompatActivity() {
                 override fun isLocked(): Boolean = isLocked
                 override fun areGesturesEnabled(): Boolean = prefs.gesturesEnabled
                 override fun isZoomed(): Boolean = currentZoom > 1.05f
+                override fun isScreenMoveEnabled(): Boolean = prefs.screenMoveEnabled
 
                 override fun onSingleTap() {
                     if (b.filterStudioSheet.visibility == View.VISIBLE) {
@@ -780,7 +814,17 @@ class PlayerActivity : AppCompatActivity() {
                 override fun onBrightnessStart(): Float {
                     if (windowBrightness < 0f) {
                         val lp = window.attributes.screenBrightness
-                        windowBrightness = if (lp in 0f..1f) lp else 0.5f
+                        windowBrightness = if (lp in 0f..1f) {
+                            lp
+                        } else {
+                            runCatching {
+                                android.provider.Settings.System.getInt(
+                                    contentResolver,
+                                    android.provider.Settings.System.SCREEN_BRIGHTNESS,
+                                    128
+                                ) / 255f
+                            }.getOrDefault(0.5f).coerceIn(0.05f, 1.0f)
+                        }
                     }
                     return windowBrightness
                 }
@@ -819,7 +863,12 @@ class PlayerActivity : AppCompatActivity() {
                     val target = (seekBasePosMs + deltaMs).coerceIn(0L, if (dur > 0) dur else Long.MAX_VALUE)
                     val sign = if (deltaMs >= 0) "+" else "-"
                     val deltaStr = "$sign${MediaScanner.formatDuration(kotlin.math.abs(deltaMs))}"
-                    showCenterOsd(MediaScanner.formatDuration(target), deltaStr)
+                    val permille = if (dur > 0L) ((target * 1000L) / dur).toInt().coerceIn(0, 1000) else null
+                    if (permille != null) {
+                        b.seekBar.progress = permille
+                        b.tvCurrentTime.text = MediaScanner.formatDuration(target)
+                    }
+                    showCenterOsd(MediaScanner.formatDuration(target), deltaStr, permille)
                 }
 
                 override fun onSeekCommit(deltaMs: Long) {
@@ -831,12 +880,13 @@ class PlayerActivity : AppCompatActivity() {
 
                 override fun onPinchZoom(scaleFactor: Float) {
                     currentZoom = (currentZoom * scaleFactor).coerceIn(0.5f, 4.0f)
+                    prefs.savedVideoZoom = currentZoom
                     applyAspectAndZoom()
                     showCenterOsd("Zoom ${(currentZoom * 100).roundToInt()}%", currentAspect.label)
                 }
 
                 override fun onZoomPan(dxNorm: Float, dyNorm: Float) {
-                    if (currentZoom > 1.02f) {
+                    if (prefs.screenMoveEnabled && currentZoom > 1.02f) {
                         panX = (panX + dxNorm).coerceIn(-1.2f, 1.2f)
                         panY = (panY + dyNorm).coerceIn(-1.2f, 1.2f)
                         applyAspectAndZoom()
@@ -1402,8 +1452,35 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
 
+        val posLabel = TextView(this).apply {
+            text = "Subtitle Position (Up / Down): ${subStyle.bottomPaddingPercent}%"
+            textSize = 12.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            setPadding(0, (10 * d).toInt(), 0, (4 * d).toInt())
+        }
+        val posSeek = SeekBar(this).apply {
+            max = 45
+            progress = (subStyle.bottomPaddingPercent - 2).coerceIn(0, 45)
+            ThemeEngine.styleThemedSeekBar(this, palette)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: SeekBar?, prog: Int, fromUser: Boolean) {
+                    val pct = (2 + prog).coerceIn(2, 47)
+                    posLabel.text = "Subtitle Position (Up / Down): $pct%"
+                    if (fromUser) {
+                        prefs.subtitleStyle = prefs.subtitleStyle.copy(bottomPaddingPercent = pct)
+                        applySubtitleStyle()
+                    }
+                }
+                override fun onStartTrackingTouch(s: SeekBar?) {}
+                override fun onStopTrackingTouch(s: SeekBar?) {}
+            })
+        }
+
         container.addView(sizeLabel)
         container.addView(sizeSeek)
+        container.addView(posLabel)
+        container.addView(posSeek)
         container.addView(delayLabel)
         container.addView(delaySeek)
         container.addView(btnOpenExternal)
@@ -1656,12 +1733,18 @@ class PlayerActivity : AppCompatActivity() {
         handler.postDelayed(hideOsdRunnable, 900L)
     }
 
-    private fun showCenterOsd(title: String, subtitle: String) {
+    private fun showCenterOsd(title: String, subtitle: String, progressPermille: Int? = null) {
         b.osdVerticalCard.visibility = View.GONE
         b.osdCenterCard.visibility = View.VISIBLE
         b.osdCenterTitle.text = title
         b.osdCenterSubtitle.text = subtitle
         b.osdCenterSubtitle.visibility = if (subtitle.isBlank()) View.GONE else View.VISIBLE
+        if (progressPermille != null) {
+            b.osdCenterProgress.visibility = View.VISIBLE
+            b.osdCenterProgress.progress = progressPermille.coerceIn(0, 1000)
+        } else {
+            b.osdCenterProgress.visibility = View.GONE
+        }
         handler.removeCallbacks(hideOsdRunnable)
         handler.postDelayed(hideOsdRunnable, 900L)
     }
@@ -1743,7 +1826,7 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (useGlShader) b.glSurfaceView.onResume()
+        syncRenderSurfaceMode()
         if (PlayerHolder.isBackgroundServiceActive) {
             stopService(Intent(this, BackgroundAudioService::class.java))
         }

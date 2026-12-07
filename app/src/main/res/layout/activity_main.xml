@@ -11,7 +11,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingBottom="6dp"
+        android:paddingBottom="10dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -23,23 +23,23 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="16dp"
-            android:paddingTop="12dp"
+            android:paddingTop="18dp"
             android:paddingEnd="16dp"
-            android:paddingBottom="12dp">
+            android:paddingBottom="18dp">
 
             <TextView
                 android:id="@+id/tvAppTitle"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="44dp"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:maxLines="1"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
                 android:singleLine="true"
                 android:text="UltraMx"
-                android:textSize="17sp"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <View
@@ -51,17 +51,17 @@
             <LinearLayout
                 android:id="@+id/topSearchPill"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginEnd="8dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="10dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="10dp"
-                android:paddingEnd="6dp">
+                android:paddingStart="12dp"
+                android:paddingEnd="8dp">
 
                 <ImageButton
                     android:id="@+id/btnSearchToggle"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
                     android:background="@android:color/transparent"
                     android:contentDescription="Search"
                     android:padding="4dp"
@@ -74,11 +74,11 @@
                     android:layout_marginStart="4dp"
                     android:layout_marginEnd="6dp"
                     android:text="Search"
-                    android:textSize="12sp" />
+                    android:textSize="13sp" />
 
                 <FrameLayout
-                    android:layout_width="28dp"
-                    android:layout_height="28dp">
+                    android:layout_width="30dp"
+                    android:layout_height="30dp">
 
                     <ImageButton
                         android:id="@+id/btnHeaderMenu"
@@ -103,8 +103,8 @@
             <!-- Circular Profile Avatar at Top-Right Corner -->
             <ImageView
                 android:id="@+id/ivProfileAvatar"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:clickable="true"
                 android:focusable="true"
                 android:padding="0dp"
@@ -524,6 +524,32 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- Last 3 Versions Changelog Card -->
+            <LinearLayout
+                android:id="@+id/aboutChangelogCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:id="@+id/tvAboutChangelogTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="What's New (Last 3 Versions)"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvAboutChangelogBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:lineSpacingExtra="3dp"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
         </LinearLayout>
     </ScrollView>
 
@@ -700,7 +726,7 @@
     <LinearLayout
         android:id="@+id/bottomNavContainer"
         android:layout_width="0dp"
-        android:layout_height="64dp"
+        android:layout_height="84dp"
         android:gravity="center"
         android:orientation="horizontal"
         android:paddingStart="8dp"
@@ -712,7 +738,7 @@
         <LinearLayout
             android:id="@+id/navFolders"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="62dp"
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
@@ -721,8 +747,8 @@
 
             <ImageView
                 android:id="@+id/ivNavFolders"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:src="@drawable/ic_folder" />
 
             <TextView
@@ -737,7 +763,7 @@
         <LinearLayout
             android:id="@+id/navVideos"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="62dp"
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
@@ -746,8 +772,8 @@
 
             <ImageView
                 android:id="@+id/ivNavVideos"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:src="@drawable/ic_video" />
 
             <TextView
@@ -762,7 +788,7 @@
         <LinearLayout
             android:id="@+id/navStreams"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="62dp"
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
@@ -771,8 +797,8 @@
 
             <ImageView
                 android:id="@+id/ivNavStreams"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:src="@drawable/ic_palette" />
 
             <TextView
@@ -787,7 +813,7 @@
         <LinearLayout
             android:id="@+id/navAbout"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="62dp"
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
@@ -796,8 +822,8 @@
 
             <ImageView
                 android:id="@+id/ivNavAbout"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:src="@drawable/ic_person" />
 
             <TextView

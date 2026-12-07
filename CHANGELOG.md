@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.17.0
+- **Retain Video Zoom & Aspect Selection:** Selected zoom scale and aspect ratio (`Fit`, `Fill`, `Stretch`, `16:9`, `4:3`, `Original`) are now saved and restored across videos.
+- **Player Top Bar Back Arrow & Color Toggle:** Restored the back arrow button (`btnBack`) in the player top bar, hid the side floating Color toggle (`btnFloatColor`), and moved the Color/Saturation icon next to `HW+/HW/SW`.
+- **Fixed Minimize/Resume Video Freeze:** Re-binds `SurfaceHolder` and re-syncs the render surface in `onResume` so video no longer freezes with audio-only playback after minimizing and reopening.
+- **Subtitle Up/Down Position & Move Screen Lock:** Added a **Subtitle Position (Up / Down)** slider in the Subtitle popup and a **Move Screen: ON/OFF** toggle in Player Options.
+- **MX Player Pro Swipe-Seek Progress & Brightness Gesture Fix:** Added a live horizontal progress bar to the center seek OSD and bottom bar during horizontal swipe-seek, tightened touch slop/margins, and fixed brightness gesture start fallback.
+- **UI & OTA Polish:** White text on OTA Download button, live progress bar dialog for Copy/Move, 30% taller homepage header & bottom bar across all tabs, custom profile photo in the About bottom bar icon, and a 3-version Changelog card inside the About tab.
+
 ## v1.16.0
 - **Move & Copy Videos Between Folders:** Added **Copy to Folder** and **Move to Folder** actions to the video context menu, allowing you to transfer videos into any existing folder or create a new folder in `Movies/` with full Android 10+ Scoped Storage (`MediaStore` + `createDeleteRequest`) and legacy Android 8–9 support.
 

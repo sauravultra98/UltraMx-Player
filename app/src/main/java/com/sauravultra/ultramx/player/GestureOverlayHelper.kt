@@ -17,6 +17,7 @@ class GestureOverlayHelper(
         fun isLocked(): Boolean
         fun areGesturesEnabled(): Boolean
         fun isZoomed(): Boolean
+        fun isScreenMoveEnabled(): Boolean
         fun onSingleTap()
         fun onDoubleTapLeft()
         fun onDoubleTapRight()
@@ -47,8 +48,8 @@ class GestureOverlayHelper(
     private var isLongPressSpeedActive = false
     private var isPinching = false
 
-    private val edgeMarginPx = 24f * context.resources.displayMetrics.density
-    private val touchSlopPx = 18f * context.resources.displayMetrics.density
+    private val edgeMarginPx = 16f * context.resources.displayMetrics.density
+    private val touchSlopPx = 10f * context.resources.displayMetrics.density
 
     private val gestureDetector = GestureDetector(
         context,
@@ -137,14 +138,17 @@ class GestureOverlayHelper(
                     ) {
                         return true
                     }
-                    if (listener.isZoomed() && downX in (w * 0.2f)..(w * 0.8f) && (abs(dx) > touchSlopPx || abs(dy) > touchSlopPx)) {
+                    if (listener.isZoomed() && listener.isScreenMoveEnabled() &&
+                        downX in (w * 0.25f)..(w * 0.75f) &&
+                        (abs(dx) > touchSlopPx || abs(dy) > touchSlopPx)
+                    ) {
                         dragMode = DragMode.PAN
                         lastPanX = event.x
                         lastPanY = event.y
-                    } else if (abs(dx) > touchSlopPx && abs(dx) > abs(dy) * 1.2f) {
+                    } else if (abs(dx) > touchSlopPx && abs(dx) > abs(dy)) {
                         dragMode = DragMode.SEEK
                         listener.onSeekStart()
-                    } else if (abs(dy) > touchSlopPx && abs(dy) > abs(dx) * 1.2f) {
+                    } else if (abs(dy) > touchSlopPx && abs(dy) >= abs(dx)) {
                         if (downX < w * 0.5f) {
                             dragMode = DragMode.BRIGHTNESS
                             startBrightness = listener.onBrightnessStart()
