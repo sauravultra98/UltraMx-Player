@@ -33,16 +33,19 @@ class VideoGlSurfaceView @JvmOverloads constructor(
     var onSurfaceReady: ((Surface) -> Unit)? = null
     var onSurfaceDestroyedCallback: (() -> Unit)? = null
 
+    @Volatile
+    private var surfaceNotified = false
+
     init {
         setEGLContextClientVersion(2)
-        preserveEGLContextOnPause = true
+        preserveEGLContextOnPause = false
         renderer = VideoRenderer()
         setRenderer(renderer)
-        preserveEGLContextOnPause = true
         renderMode = RENDERMODE_WHEN_DIRTY
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
+        surfaceNotified = false
         onSurfaceDestroyedCallback?.invoke()
         super.surfaceDestroyed(holder)
     }
@@ -212,6 +215,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             val surf = Surface(st)
             surfaceTexture = st
             outputSurface = surf
+            surfaceNotified = true
 
             mainHandler.post {
                 onSurfaceReady?.invoke(surf)
@@ -222,6 +226,15 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             viewWidth = width.coerceAtLeast(1)
             viewHeight = height.coerceAtLeast(1)
             GLES20.glViewport(0, 0, viewWidth, viewHeight)
+            if (!surfaceNotified) {
+                val surf = outputSurface
+                if (surf != null && surf.isValid) {
+                    surfaceNotified = true
+                    mainHandler.post {
+                        onSurfaceReady?.invoke(surf)
+                    }
+                }
+            }
         }
 
         override fun onDrawFrame(gl: GL10?) {

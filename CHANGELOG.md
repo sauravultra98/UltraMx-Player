@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.17.4
+- **Fixed GL Surface Resume Freeze (`preserveEGLContextOnPause = false`):** Disabled `preserveEGLContextOnPause` in `VideoGlSurfaceView` and added an `onSurfaceChanged` fallback so `onSurfaceReady` always fires after `surfaceDestroyed` -> `onResume()` when GPU color/saturation filters are active (`useGl=true`).
+
 ## v1.17.3
 - **Full ExoPlayer Rebuild on Resume + Playback Log Recorder:** `rebindPlayerAfterBackground` now calls `PlayerHolder.rebuildPlayer` to tear down and recreate `ExoPlayer` + decoders cleanly after `onStop()` -> `onResume()`, and added `PlaybackLogger` (accessible under **Player Options → Playback Logs** with Copy & Clear) to record lifecycle, surface, decoder, and frame-render events.
 
