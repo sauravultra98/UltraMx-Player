@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.19.0
+- **Improved long-video and download discovery:** Scan all mounted external MediaStore volumes, retain videos with temporarily zero size metadata, and preserve full long-duration values without a short-video duration cap.
+
+
 ## v1.18.0
 - **Bluetooth Earbuds & OnePlus Buds Support (MediaSession + In-Ear Detection + Gestures):** Added an active Media3 `MediaSession` in `PlayerHolder`, `ACTION_AUDIO_BECOMING_NOISY` receiver, and `onKeyDown` media key handling in `PlayerActivity` so taking off earbuds pauses video playback and bud gestures (Play/Pause, Next Video, Previous Video, Fast-Forward/Rewind) control video playback directly.
 
