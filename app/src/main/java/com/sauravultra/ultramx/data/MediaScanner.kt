@@ -47,66 +47,85 @@ object MediaScanner {
                 MediaStore.Video.Media.MIME_TYPE
             )
 
-            val queryUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-            context.contentResolver.query(
-                queryUri,
-                projection,
-                null,
-                null,
-                "${MediaStore.Video.Media.DATE_ADDED} DESC"
-            )?.use { cursor ->
-                val idCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
-                val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.TITLE)
-                val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME)
-                val dataCol = cursor.getColumnIndex(MediaStore.Video.Media.DATA)
-                val bucketIdCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_ID)
-                val bucketNameCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
-                val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
-                val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
-                val widthCol = cursor.getColumnIndex(MediaStore.Video.Media.WIDTH)
-                val heightCol = cursor.getColumnIndex(MediaStore.Video.Media.HEIGHT)
-                val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)
-                val mimeCol = cursor.getColumnIndex(MediaStore.Video.Media.MIME_TYPE)
+            // Scan each mounted external volume so videos on secondary/adopted storage
+            // are not omitted by devices whose default external URI only exposes primary storage.
+            val volumeNames = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                runCatching { MediaStore.getExternalVolumeNames(context).toList() }
+                    .getOrDefault(emptyList())
+                    .ifEmpty { listOf("external") }
+            } else listOf("external")
+            val seenUris = HashSet<String>()
 
-                while (cursor.moveToNext()) {
-                    val id = cursor.getLong(idCol)
-                    val contentUri = ContentUris.withAppendedId(queryUri, id)
-                    val displayName = cursor.getString(nameCol) ?: "Video"
-                    val title = cursor.getString(titleCol)?.takeIf { it.isNotBlank() }
-                        ?: displayName.substringBeforeLast('.')
-                    val path = if (dataCol >= 0) cursor.getString(dataCol) ?: "" else ""
-                    val bucketId = if (bucketIdCol >= 0) cursor.getString(bucketIdCol) ?: "root" else "root"
-                    val folderName = if (bucketNameCol >= 0) {
-                        cursor.getString(bucketNameCol)?.takeIf { it.isNotBlank() } ?: "Internal Storage"
-                    } else {
-                        "Internal Storage"
-                    }
-                    val durationMs = cursor.getLong(durationCol).coerceAtLeast(0L)
-                    val sizeBytes = cursor.getLong(sizeCol).coerceAtLeast(0L)
-                    val width = if (widthCol >= 0) cursor.getInt(widthCol) else 0
-                    val height = if (heightCol >= 0) cursor.getInt(heightCol) else 0
-                    val dateAdded = cursor.getLong(dateCol)
-                    val mime = if (mimeCol >= 0) cursor.getString(mimeCol) ?: "video/*" else "video/*"
+            for (volumeName in volumeNames) {
+                val queryUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    MediaStore.Video.Media.getContentUri(volumeName)
+                } else MediaStore.Video.Media.EXTERNAL_CONTENT_URI
 
-                    if (sizeBytes > 0) {
-                        videos.add(
-                            VideoItem(
-                                id = id,
-                                title = title,
-                                displayName = displayName,
-                                uriString = contentUri.toString(),
-                                path = path,
-                                folderName = folderName,
-                                bucketId = bucketId,
-                                durationMs = durationMs,
-                                sizeBytes = sizeBytes,
-                                width = width,
-                                height = height,
-                                dateAddedSec = dateAdded,
-                                mimeType = mime
+                try {
+                    context.contentResolver.query(
+                        queryUri, projection, null, null,
+                        "${MediaStore.Video.Media.DATE_ADDED} DESC"
+                    )?.use { cursor ->
+                        val idCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
+                        val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.TITLE)
+                        val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME)
+                        val dataCol = cursor.getColumnIndex(MediaStore.Video.Media.DATA)
+                        val bucketIdCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_ID)
+                        val bucketNameCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
+                        val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
+                        val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
+                        val widthCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.WIDTH)
+                        val heightCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.HEIGHT)
+                        val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)
+                        val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.MIME_TYPE)
+
+                        while (cursor.moveToNext()) {
+                            val id = cursor.getLong(idCol)
+                            val contentUri = ContentUris.withAppendedId(queryUri, id)
+                            val uriString = contentUri.toString()
+                            if (!seenUris.add(uriString)) continue
+
+                            val displayName = cursor.getString(nameCol) ?: "Video"
+                            val title = cursor.getString(titleCol)?.takeIf { it.isNotBlank() }
+                                ?: displayName.substringBeforeLast('.')
+                            val path = if (dataCol >= 0) cursor.getString(dataCol) ?: "" else ""
+                            val bucketId = if (bucketIdCol >= 0) cursor.getString(bucketIdCol) ?: "root" else "root"
+                            val folderName = if (bucketNameCol >= 0) {
+                                cursor.getString(bucketNameCol)?.takeIf { it.isNotBlank() } ?: "Internal Storage"
+                            } else "Internal Storage"
+                            // Duration is a Long in milliseconds; intentionally no duration cap.
+                            val durationMs = cursor.getLong(durationCol).coerceAtLeast(0L)
+                            // Keep zero-size entries: downloaders/recorders can be indexed before
+                            // MediaStore has finished updating their size metadata.
+                            val sizeBytes = cursor.getLong(sizeCol).coerceAtLeast(0L)
+                            val width = if (widthCol >= 0) cursor.getInt(widthCol) else 0
+                            val height = if (heightCol >= 0) cursor.getInt(heightCol) else 0
+                            val dateAdded = cursor.getLong(dateCol)
+                            val mime = if (mimeCol >= 0) cursor.getString(mimeCol) ?: "video/*" else "video/*"
+
+                            videos.add(
+                                VideoItem(
+                                    id = id,
+                                    title = title,
+                                    displayName = displayName,
+                                    uriString = uriString,
+                                    path = path,
+                                    folderName = folderName,
+                                    bucketId = "$volumeName:$bucketId",
+                                    durationMs = durationMs,
+                                    sizeBytes = sizeBytes,
+                                    width = width,
+                                    height = height,
+                                    dateAddedSec = dateAdded,
+                                    mimeType = mime
+                                )
                             )
-                        )
+                        }
                     }
+                } catch (_: SecurityException) {
+                    // A removable volume may be unavailable or outside granted storage access.
+                } catch (_: IllegalArgumentException) {
+                    // Ignore vendor-reported volume names unsupported by this MediaStore.
                 }
             }
 
