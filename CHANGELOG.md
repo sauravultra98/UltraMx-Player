@@ -1,3 +1,7 @@
+## v1.20.0
+- Add a user-selected folder scan for 1DM downloads that are missing from Android MediaStore.
+- Persist folder access and include supported video formats with metadata and no duration limit.
+
 # Changelog
 
 ## v1.19.0
