@@ -140,7 +140,7 @@ object MediaScanner {
                     if (depth > 12 || !folder.isDirectory || !visited.add(folder.uri.toString())) return
                     folder.listFiles().forEach { doc ->
                         if (doc.isDirectory) scanTree(doc, depth + 1)
-                        else if (doc.isFile && (doc.type?.startsWith("video/") == true ||
+                        else if (!doc.isDirectory && (doc.type?.startsWith("video/") == true ||
                             doc.name?.substringAfterLast('.', "")?.lowercase(Locale.ROOT) in
                             setOf("mp4", "mkv", "webm", "avi", "mov", "3gp", "ts", "m4v", "flv"))) {
                             val uri = doc.uri
