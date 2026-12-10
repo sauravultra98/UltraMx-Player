@@ -12,6 +12,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
+import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.withContext
@@ -129,6 +130,51 @@ object MediaScanner {
                 }
             }
 
+            // SAF fallback for downloader folders that are absent from MediaStore.
+            val treeUriString = context.getSharedPreferences("ultramx_prefs", Context.MODE_PRIVATE)
+                .getString("video_tree_uri", null)
+            if (!treeUriString.isNullOrBlank()) runCatching {
+                val root = DocumentFile.fromTreeUri(context, Uri.parse(treeUriString))
+                val visited = HashSet<String>()
+                fun scanTree(folder: DocumentFile, depth: Int) {
+                    if (depth > 12 || !folder.isDirectory || !visited.add(folder.uri.toString())) return
+                    folder.listFiles().forEach { doc ->
+                        if (doc.isDirectory) scanTree(doc, depth + 1)
+                        else if (doc.isFile && (doc.type?.startsWith("video/") == true ||
+                            doc.name?.substringAfterLast('.', "")?.lowercase(Locale.ROOT) in
+                            setOf("mp4", "mkv", "webm", "avi", "mov", "3gp", "ts", "m4v", "flv"))) {
+                            val uri = doc.uri
+                            val uriString = uri.toString()
+                            if (!seenUris.add(uriString)) return@forEach
+                            val name = doc.name ?: "Video"
+                            var duration = 0L
+                            var width = 0
+                            var height = 0
+                            runCatching {
+                                val retriever = android.media.MediaMetadataRetriever()
+                                try {
+                                    retriever.setDataSource(context, uri)
+                                    duration = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                                    width = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+                                    height = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+                                } finally { retriever.release() }
+                            }
+                            val folderName = doc.parentFile?.name ?: root?.name ?: "1DM"
+                            val id = (uriString.hashCode().toLong() and 0x7fffffffL).coerceAtLeast(1L)
+                            videos.add(VideoItem(
+                                id = id, title = name.substringBeforeLast('.'), displayName = name,
+                                uriString = uriString, path = "", folderName = folderName,
+                                bucketId = "saf:" + folderName + ":" + uriString.substringBeforeLast('/'),
+                                durationMs = duration, sizeBytes = doc.length().coerceAtLeast(0L),
+                                width = width, height = height,
+                                dateAddedSec = (doc.lastModified() / 1000L).coerceAtLeast(0L),
+                                mimeType = doc.type ?: "video/*"
+                            ))
+                        }
+                    }
+                }
+                root?.let { scanTree(it, 0) }
+            }
             val sortedVideos = sortVideos(videos, sortOrder)
             val folders = sortedVideos
                 .groupBy { it.bucketId }
