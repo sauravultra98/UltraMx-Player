@@ -1,3 +1,7 @@
+## v1.20.1
+- Fix folder-list discovery for video files whose document provider reports no MIME type (including some MKV downloads).
+- Detect candidate video files by extension even when the provider does not mark them as regular files.
+
 ## v1.20.0
 - Add a user-selected folder scan for 1DM downloads that are missing from Android MediaStore.
 - Persist folder access and include supported video formats with metadata and no duration limit.
