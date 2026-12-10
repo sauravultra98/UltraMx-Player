@@ -141,6 +141,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val folderTreeLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+                getSharedPreferences("ultramx_prefs", Context.MODE_PRIVATE).edit()
+                    .putString("video_tree_uri", uri.toString()).apply()
+                Toast.makeText(this, "Folder added to video library", Toast.LENGTH_SHORT).show()
+                loadLibrary()
+            } catch (e: Exception) {
+                Toast.makeText(this, "Could not access selected folder", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     private val openDocumentLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -466,6 +484,18 @@ class MainActivity : AppCompatActivity() {
                 )
             )
         )
+
+        addSectionTitle("Video Folder Discovery")
+        root.addView(makeGridRow(listOf(
+            Triple("Add 1DM Folder", false) {
+                dialogRef.dismiss()
+                folderTreeLauncher.launch(null)
+            },
+            Triple("Rescan Library", false) {
+                dialogRef.dismiss()
+                loadLibrary()
+            }
+        )))
 
         addSectionTitle("Folder Card Style")
         root.addView(
