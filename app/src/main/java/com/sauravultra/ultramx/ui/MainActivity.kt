@@ -88,6 +88,7 @@ class MainActivity : AppCompatActivity() {
     private var statusBarInsetPx: Int = 0
     private var navBarInsetPx: Int = 0
     private var libraryLoadJob: Job? = null
+    private var isLibraryLoading: Boolean = false
 
     private lateinit var palette: ThemePalette
     private lateinit var folderAdapter: FolderAdapter
@@ -255,9 +256,8 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyTheme()
-        if (hasMediaPermission()) {
-            loadLibrary()
-        }
+        // Do not rescan the entire device every time the app returns to the foreground.
+        // Initial discovery happens in onCreate; users can explicitly refresh with pull-to-refresh.
         updateResumeFab()
     }
 
@@ -615,13 +615,19 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        if (showRefreshing || (allFolders.isEmpty() && allVideos.isEmpty())) {
-            b.swipeRefresh.isRefreshing = true
+        // Initial discovery must never cover the whole screen with a spinner.
+        // Show the normal empty-state shell immediately while scanning on Dispatchers.IO.
+        val initialLoad = allFolders.isEmpty() && allVideos.isEmpty()
+        if (initialLoad) {
+            isLibraryLoading = true
+            renderCurrentView()
         }
+        if (showRefreshing) b.swipeRefresh.isRefreshing = true
 
         libraryLoadJob = lifecycleScope.launch {
             try {
                 val (folders, videos) = MediaScanner.scanLibrary(this@MainActivity, prefs.sortOrder)
+                isLibraryLoading = false
                 allFolders = folders
                 allVideos = videos
                 val previousBucketId = activeFolder?.bucketId
@@ -633,6 +639,7 @@ class MainActivity : AppCompatActivity() {
                 renderCurrentView()
                 updateResumeFab()
             } catch (error: Exception) {
+                isLibraryLoading = false
                 android.util.Log.e("UltraMxPlayer", "Library refresh failed", error)
                 // Do not clear the current library or leave the refresh indicator
                 // spinning forever when a storage provider temporarily fails.
@@ -1180,6 +1187,10 @@ class MainActivity : AppCompatActivity() {
             b.tvEmptyTitle.text = "Media Access Required"
             b.tvEmptyBody.text = getString(R.string.permission_rationale)
             b.btnEmptyPrimary.text = getString(R.string.grant_permission)
+        } else if (isLibraryLoading) {
+            b.tvEmptyTitle.text = "Loading Your Library"
+            b.tvEmptyBody.text = "Your videos will appear here as soon as the scan finishes. You can use the app while it loads."
+            b.btnEmptyPrimary.text = "Open Video"
         } else {
             b.tvEmptyTitle.text = "No Videos Found"
             b.tvEmptyBody.text = "Pull down to refresh or open any video file directly."
