@@ -58,6 +58,7 @@ import com.sauravultra.ultramx.player.PlayerHolder
 import com.sauravultra.ultramx.theme.ColorPickerDialogHelper
 import com.sauravultra.ultramx.theme.ThemeEngine
 import com.sauravultra.ultramx.theme.ThemePalette
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
@@ -86,6 +87,7 @@ class MainActivity : AppCompatActivity() {
     private var availableOtaRelease: OtaReleaseInfo? = null
     private var statusBarInsetPx: Int = 0
     private var navBarInsetPx: Int = 0
+    private var libraryLoadJob: Job? = null
 
     private lateinit var palette: ThemePalette
     private lateinit var folderAdapter: FolderAdapter
@@ -605,18 +607,49 @@ class MainActivity : AppCompatActivity() {
         permissionLauncher.launch(perms.toTypedArray())
     }
 
-    private fun loadLibrary() {
-        b.swipeRefresh.isRefreshing = true
-        lifecycleScope.launch {
-            val (folders, videos) = MediaScanner.scanLibrary(this@MainActivity, prefs.sortOrder)
-            allFolders = folders
-            allVideos = videos
-            if (activeFolder != null) {
-                activeFolder = folders.firstOrNull { it.bucketId == activeFolder?.bucketId }
+    private fun loadLibrary(showRefreshing: Boolean = false) {
+        // onCreate and onResume can both request a scan. Never run two full
+        // MediaStore + SAF traversals at the same time.
+        if (libraryLoadJob?.isActive == true) {
+            if (showRefreshing) b.swipeRefresh.isRefreshing = true
+            return
+        }
+
+        if (showRefreshing || (allFolders.isEmpty() && allVideos.isEmpty())) {
+            b.swipeRefresh.isRefreshing = true
+        }
+
+        libraryLoadJob = lifecycleScope.launch {
+            try {
+                val (folders, videos) = MediaScanner.scanLibrary(this@MainActivity, prefs.sortOrder)
+                allFolders = folders
+                allVideos = videos
+                val previousBucketId = activeFolder?.bucketId
+                if (previousBucketId != null) {
+                    activeFolder = folders.firstOrNull { it.bucketId == previousBucketId }
+                }
+                // Replace the displayed data only after a complete scan. Existing
+                // folders/videos remain visible while refresh is running.
+                renderCurrentView()
+                updateResumeFab()
+            } catch (error: Exception) {
+                android.util.Log.e("UltraMxPlayer", "Library refresh failed", error)
+                // Do not clear the current library or leave the refresh indicator
+                // spinning forever when a storage provider temporarily fails.
+                if (allFolders.isNotEmpty() || allVideos.isNotEmpty()) {
+                    renderCurrentView()
+                } else {
+                    updateEmptyState(hasPermission = true)
+                }
+                Toast.makeText(
+                    this@MainActivity,
+                    "Couldn't refresh videos. Your existing library is kept.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            } finally {
+                b.swipeRefresh.isRefreshing = false
+                libraryLoadJob = null
             }
-            b.swipeRefresh.isRefreshing = false
-            renderCurrentView()
-            updateResumeFab()
         }
     }
 
