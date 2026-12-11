@@ -243,7 +243,8 @@ class MainActivity : AppCompatActivity() {
         applyTheme()
 
         if (hasMediaPermission()) {
-            loadLibrary()
+            loadCachedLibrary()
+            if (allVideos.isEmpty() || prefs.autoRefreshLibrary) loadLibrary()
         } else {
             requestMediaPermissions()
         }
@@ -531,6 +532,19 @@ class MainActivity : AppCompatActivity() {
                 renderCurrentView()
             }
         })
+        root.addView(MaterialSwitch(this).apply {
+            text = "Automatic Library Refresh"
+            setTextColor(palette.textPrimary)
+            isChecked = prefs.autoRefreshLibrary
+            setOnCheckedChangeListener { _, checked ->
+                prefs.autoRefreshLibrary = checked
+                Toast.makeText(
+                    this@MainActivity,
+                    if (checked) "Library will refresh automatically on launch" else "Automatic refresh disabled. Use Rescan Library when needed.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        })
 
         root.addView(
             makeGridRow(
@@ -607,6 +621,55 @@ class MainActivity : AppCompatActivity() {
         permissionLauncher.launch(perms.toTypedArray())
     }
 
+    private fun saveCachedLibrary(videos: List<VideoItem>) {
+        runCatching {
+            val array = org.json.JSONArray()
+            videos.forEach { video ->
+                array.put(org.json.JSONObject().apply {
+                    put("id", video.id); put("title", video.title); put("displayName", video.displayName)
+                    put("uriString", video.uriString); put("path", video.path); put("folderName", video.folderName)
+                    put("bucketId", video.bucketId); put("durationMs", video.durationMs); put("sizeBytes", video.sizeBytes)
+                    put("width", video.width); put("height", video.height); put("dateAddedSec", video.dateAddedSec)
+                    put("mimeType", video.mimeType)
+                })
+            }
+            getSharedPreferences("ultramx_prefs", Context.MODE_PRIVATE).edit()
+                .putString("cached_library_v1", array.toString()).apply()
+        }.onFailure { android.util.Log.w("UltraMxPlayer", "Could not cache library", it) }
+    }
+
+    private fun loadCachedLibrary() {
+        runCatching {
+            val raw = getSharedPreferences("ultramx_prefs", Context.MODE_PRIVATE)
+                .getString("cached_library_v1", null) ?: return
+            val array = org.json.JSONArray(raw)
+            val videos = ArrayList<VideoItem>(array.length())
+            for (i in 0 until array.length()) {
+                val item = array.getJSONObject(i)
+                videos.add(VideoItem(
+                    id = item.optLong("id"), title = item.optString("title"),
+                    displayName = item.optString("displayName"), uriString = item.optString("uriString"),
+                    path = item.optString("path"), folderName = item.optString("folderName"),
+                    bucketId = item.optString("bucketId"), durationMs = item.optLong("durationMs"),
+                    sizeBytes = item.optLong("sizeBytes"), width = item.optInt("width"),
+                    height = item.optInt("height"), dateAddedSec = item.optLong("dateAddedSec"),
+                    mimeType = item.optString("mimeType", "video/*")
+                ))
+            }
+            allVideos = MediaScanner.sortVideos(videos, prefs.sortOrder)
+            allFolders = allVideos.groupBy { it.bucketId }.map { (bucketId, list) ->
+                val first = list.first()
+                VideoFolder(
+                    bucketId = bucketId, name = first.folderName,
+                    path = first.path.substringBeforeLast('/', first.folderName),
+                    videos = list, totalSizeBytes = list.sumOf { it.sizeBytes },
+                    latestDateSec = list.maxOfOrNull { it.dateAddedSec } ?: 0L
+                )
+            }
+            renderCurrentView()
+        }.onFailure { android.util.Log.w("UltraMxPlayer", "Could not restore cached library", it) }
+    }
+
     private fun loadLibrary(showRefreshing: Boolean = false) {
         // onCreate and onResume can both request a scan. Never run two full
         // MediaStore + SAF traversals at the same time.
@@ -630,6 +693,7 @@ class MainActivity : AppCompatActivity() {
                 isLibraryLoading = false
                 allFolders = folders
                 allVideos = videos
+                saveCachedLibrary(videos)
                 val previousBucketId = activeFolder?.bucketId
                 if (previousBucketId != null) {
                     activeFolder = folders.firstOrNull { it.bucketId == previousBucketId }
