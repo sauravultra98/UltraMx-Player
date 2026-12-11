@@ -170,6 +170,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean(KEY_AUTO_CHECK_OTA, true)
         set(value) = prefs.edit().putBoolean(KEY_AUTO_CHECK_OTA, value).apply()
 
+    var autoRefreshLibrary: Boolean
+        get() = prefs.getBoolean("auto_refresh_library", true)
+        set(value) = prefs.edit().putBoolean("auto_refresh_library", value).apply()
+
     var eqPresetIndex: Int
         get() = prefs.getInt(KEY_EQ_PRESET, 0)
         set(value) = prefs.edit().putInt(KEY_EQ_PRESET, value).apply()
