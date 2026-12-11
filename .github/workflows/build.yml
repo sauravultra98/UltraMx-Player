@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ultramx-release-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build Signed Release APK & Publish OTA
@@ -143,3 +147,22 @@ jobs:
             update.json
           prerelease: false
           make_latest: true
+
+      - name: Verify published OTA assets
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view latest --json assets -q '.assets[].name' > published_assets.txt
+          grep -Fx "${{ steps.meta.outputs.apk_name }}" published_assets.txt
+          grep -Fx "update.json" published_assets.txt
+          gh release download latest -p update.json -O published_update.json
+          python3 - <<'PY'
+          import json
+          data = json.load(open("published_update.json", encoding="utf-8"))
+          expected = "${{ steps.meta.outputs.version_name }}"
+          if data.get("versionName") != expected:
+              raise SystemExit(f"OTA metadata mismatch: expected {expected}, got {data.get('versionName')}")
+          print(f"Verified OTA publication: v{expected}")
+          PY
